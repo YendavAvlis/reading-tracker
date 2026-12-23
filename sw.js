@@ -1,4 +1,12 @@
-const prefix='folio:'+self.registration.scope+':', key=prefix+'f6c8e2574a8bcf51';
-self.oninstall=e=>e.waitUntil(caches.open(key).then(c=>c.addAll(["192.png","512.png","app.webmanifest","index.html","licenses.txt","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-D0GOIH-o.css","assets/index-DK3fbEmQ.js","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"])).then(()=>self.skipWaiting()))
+const prefix='folio:'+self.registration.scope+':', key=prefix+'7d7ee05ff74a4d72';
+self.oninstall=event=>event.waitUntil((async()=>{
+ const cache=await caches.open(key)
+ const version=key.slice(-16)
+ const home=await fetch('./index.html?release='+version,{cache:'reload'})
+ if(!home.ok||!(await home.clone().text()).includes('assets/index-DK3fbEmQ.js')) throw Error('Waiting for new release')
+ await cache.put('index.html',home)
+ await cache.addAll(["192.png","512.png","app.webmanifest","licenses.txt","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-D0GOIH-o.css","assets/index-DK3fbEmQ.js","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"].map(f=>new Request(f,{cache:'reload'})))
+ await self.skipWaiting()
+})())
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k)))).then(()=>clients.claim()))
 self.onfetch=e=>{if(e.request.method==='GET'&&e.request.url.startsWith(self.registration.scope))e.respondWith(caches.open(key).then(async c=>await c.match(e.request.mode==='navigate'?'index.html':e.request)||fetch(e.request)))}
