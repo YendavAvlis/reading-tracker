@@ -11,3 +11,11 @@ Books, notes and drafts stay in local browser storage. There is no account or au
 ## Development
 
 With Node 24 run `npm ci`, then `npm run build`. Edit the sources in `src/`. Commit source and both regenerated outputs together. Test using `npx vite preview --outDir docs` from localhost. The production build includes the offline worker and bundled fonts.
+
+## Importing books
+
+Choose **Add book → Import PDF or EPUB**, review the title and author and save. To attach or replace a copy, select a personal book and choose **Edit book**. Open **Read book** to resume. Use the pen for a note at your current location.
+
+PDFs use page numbers and adjustable zoom. EPUBs use spine sections with adjustable text size and approximate scroll position. EPUB content is reflowed using basic formatting and embedded raster images. Interactive content, fixed layouts and exact typography are not reproduced. Use unprotected books. Large or complex documents may exceed mobile memory or storage.
+
+Files live in IndexedDB on the device and are excluded from JSON backups. Keep the originals to reattach after a device change. Removing a book also removes its saved file. The application does not upload book data.

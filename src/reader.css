@@ -1,0 +1,110 @@
+.reader[open] {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  inset: 0;
+  max-height: none;
+  max-width: none;
+  width: 100%;
+  height: 100dvh;
+  border-radius: 0;
+  overflow: hidden;
+}
+.reader .row {
+  padding: 6px 8px;
+  gap: 4px;
+  background: #fffdf9;
+}
+.reader .row:first-child {
+  padding-top: max(env(safe-area-inset-top), 6px);
+  border-bottom: 1px solid var(--line);
+}
+.reader .row:last-child {
+  padding-bottom: max(env(safe-area-inset-bottom), 6px);
+  border-top: 1px solid var(--line);
+}
+.reader strong {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reader .scroll {
+  overflow: auto;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+.reader form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.reader input:not([hidden]) {
+  width: 4.5em;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: center;
+}
+.reader .EPUB {
+  max-width: 42em;
+  padding: 1em 6% 3em;
+  margin: auto;
+  font:
+    400 1.16rem/1.72 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.reader .EPUB p {
+  line-height: inherit;
+}
+.reader .EPUB h1,
+.reader .EPUB h2 {
+  font-size: 1.5em;
+}
+.reader img {
+  max-width: 100%;
+  display: block;
+  margin: auto;
+}
+.reader .PDF {
+  background: #dfdbd5;
+  min-height: 100%;
+  min-width: 100%;
+  width: max-content;
+  padding: 8px;
+}
+.reader canvas {
+  display: block;
+  margin: auto;
+  box-shadow: 0 2px 8px #3213;
+}
+.reader [role],
+.filebox {
+  padding: 12px 15px;
+  background: #f4eadd;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.filebox button {
+  color: var(--accent);
+  padding: 0;
+}
+.filebox small {
+  font-size: 13px;
+}
+.filebox [role="alert"] {
+  color: #992500;
+}
+.reader button {
+  min-width: 41px;
+}
+.reader button:disabled,
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

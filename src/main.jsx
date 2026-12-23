@@ -1,3 +1,5 @@
+import Reader from "./Reader";
+import { storeFile, removeFile, unit, accept, issue, openBook } from "./books";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -72,6 +74,10 @@ function valid(d) {
       (b) =>
         b &&
         typeof b.id === "string" &&
+        (!b.fileId ||
+          (typeof b.fileId === "string" &&
+            ["PDF", "EPUB"].includes(b.format) &&
+            typeof b.filename === "string")) &&
         typeof b.title === "string" &&
         b.title.trim() &&
         typeof b.author === "string" &&
@@ -105,13 +111,22 @@ function start() {
   alert("Could not load your data. Check browser storage before saving.");
   return demo;
 }
-const pct = (b) => Math.floor((b.page / b.total) * 100);
+const pct = (b) =>
+  b.format === "EPUB" && b.status === 1
+    ? Math.max(
+        0,
+        Math.min(
+          99,
+          Math.floor((100 * (b.page - 1 + (b.offset || 0))) / b.total),
+        ),
+      )
+    : Math.floor((b.page / b.total) * 100);
 function Progress({ b }) {
   return (
     <>
       <div className="row stat">
         <span>
-          Page {b.page} of {b.total}
+          {unit(b)} {b.page} of {b.total}
         </span>
         <strong>{pct(b)}%</strong>
       </div>
@@ -172,18 +187,111 @@ function App() {
     [by, sort] = useState("All techniques"),
     [offline, ready] = useState(false);
   useEffect(() => {
-    if ("serviceWorker" in navigator)
-      navigator.serviceWorker
-        .register("./sw.js")
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => ready(true))
-        .catch(() => {});
+    if (!("serviceWorker" in navigator)) return;
+    const existing = !!navigator.serviceWorker.controller;
+    const refresh = () => {
+      if (existing && !document.querySelector("dialog")) location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", refresh);
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => ready(true))
+      .catch(() => {});
+    return () =>
+      navigator.serviceWorker.removeEventListener("controllerchange", refresh);
   }, []);
+  const [pending, attach] = useState(null),
+    [importing, working] = useState(false),
+    [problem, warn] = useState("");
+  const session = React.useRef(0);
+  function dismiss() {
+    session.current++;
+    working(false);
+    attach(null);
+    warn("");
+    show("");
+  }
+  async function inspect(file) {
+    if (!file) return;
+    const token = ++session.current;
+    working(true);
+    warn("");
+    let doc;
+    try {
+      doc = await openBook(file);
+      if (session.current !== token) return;
+      const fallback = file.name.replace(/\.(pdf|epub)$/i, "");
+      const author = String(doc.author || "").trim(),
+        title = String(doc.title || "").trim();
+      book({
+        ...b,
+        title:
+          (pending && !b.id ? "" : b.title) || title.slice(0, 180) || fallback,
+        author: (pending && !b.id ? "" : b.author) || author,
+        format: doc.format,
+        filename: file.name,
+        total: doc.total,
+        page: b.status === 3 ? doc.total : Math.min(+b.page, doc.total),
+        offset: 0,
+      });
+      attach(file);
+    } catch (e) {
+      if (session.current === token) warn(issue(e));
+    } finally {
+      doc?.close?.();
+      if (session.current === token) working(false);
+    }
+  }
+  const [reading, read] = useState(null);
+  function launch(x) {
+    show("");
+    read(x);
+  }
+  const active = React.useRef(null);
+  function remember(page, offset, finished = false) {
+    const original = active.current || reading;
+    const moveOnly =
+      active.current && active.current.page === page && !finished;
+    if (!original) return;
+    const x = {
+      ...original,
+      page,
+      offset,
+      status: finished ? 3 : original.status === 3 ? 3 : 1,
+    };
+    active.current = x;
+    const d = { ...data, books: [x, ...books.filter((z) => z.id !== x.id)] };
+    try {
+      localStorage.setItem(key, JSON.stringify(d));
+      if (!moveOnly) update(d);
+    } catch {
+      if (!original.warned) {
+        active.current.warned = true;
+        alert("Could not save your place. Check browser storage.");
+      }
+    }
+  }
+  function leave() {
+    const latest = active.current;
+    if (latest && !latest.warned)
+      update((prev) => ({
+        ...prev,
+        books: [latest, ...prev.books.filter((x) => x.id !== latest.id)],
+      }));
+    read(null);
+    active.current = null;
+  }
   function save(d) {
     try {
       localStorage.setItem(key, JSON.stringify(d));
       update(d);
-      show("");
+      for (const old of books)
+        if (old.fileId && !d.books.some((x) => x.fileId === old.fileId))
+          removeFile(old.fileId).catch(() =>
+            alert("Unable to clear a saved copy."),
+          );
+      dismiss();
       return true;
     } catch {
       alert(
@@ -204,6 +312,7 @@ function App() {
       nav(0);
   }
   function edit(x) {
+    dismiss();
     book(
       x || {
         id: "",
@@ -228,7 +337,7 @@ function App() {
       z || {
         id: "",
         book: x.id,
-        loc: x.page ? "p. " + x.page : "",
+        loc: x.page ? (x.format === "EPUB" ? "Section " : "p. ") + x.page : "",
         tag: practice ? tag : tags[0],
         quote: "",
         idea: "",
@@ -389,12 +498,13 @@ function App() {
                     <button
                       className="paper"
                       onClick={() => {
+                        if (current.fileId) return launch(current);
                         book(current);
                         show("progress");
                       }}
                     >
                       <BookOpen />
-                      Update progress
+                      {current.fileId ? "Read book" : "Update progress"}
                     </button>
                     <button className="glass" onClick={() => write(current)}>
                       <PenLine />
@@ -462,6 +572,7 @@ function App() {
                   <b>{x.title}</b>
                   <small>{x.author}</small>
                   <small className="status">
+                    {x.format && x.format + " · "}
                     {tabs[x.status]}
                     {x.status === 1 ? " · " + pct(x) + "%" : ""}
                   </small>
@@ -545,10 +656,25 @@ function App() {
           </>
         )}
       </main>
+      {reading && (
+        <Reader
+          book={reading}
+          onPosition={remember}
+          close={leave}
+          edit={() => {
+            edit(active.current || reading);
+            leave();
+          }}
+          onNote={(page) => {
+            write({ ...reading, page });
+            leave();
+          }}
+        />
+      )}
       {modal && (
         <Sheet
           key={modal}
-          close={() => show("")}
+          close={dismiss}
           title={
             {
               book: b.id ? "Edit book" : "Add book",
@@ -562,21 +688,83 @@ function App() {
         >
           {modal === "book" && (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
+                if (importing) return;
                 if (!b.title.trim()) return alert("Enter a title.");
-                let page =
+                const page =
                   b.status === 3 ? +b.total : b.status === 2 ? 0 : +b.page;
-                put({
+                let x = {
                   ...b,
                   title: b.title.trim(),
                   id: b.id || crypto.randomUUID(),
                   total: +b.total,
                   page,
-                  status: page === +b.total ? 3 : b.status,
-                });
+                  offset:
+                    books.find((z) => z.id === b.id)?.page === page
+                      ? b.offset
+                      : 0,
+                  status: page === +b.total && !b.format ? 3 : b.status,
+                };
+                if (!pending) return put(x);
+                const token = ++session.current;
+                working(true);
+                x.fileId = crypto.randomUUID();
+                try {
+                  await storeFile(x.fileId, pending);
+                  if (
+                    token !== session.current ||
+                    !save({
+                      ...data,
+                      books: [x, ...books.filter((z) => z.id !== x.id)],
+                    })
+                  ) {
+                    await removeFile(x.fileId);
+                    return;
+                  }
+                  nav(0);
+                } catch (e) {
+                  if (token === session.current)
+                    warn(
+                      "Could not save this book on your device. Check available storage and try again.",
+                    );
+                } finally {
+                  if (token === session.current) working(false);
+                }
               }}
             >
+              {!b.sample && (
+                <div className="filebox">
+                  <input
+                    hidden
+                    type="file"
+                    id="bookFile"
+                    accept={accept}
+                    onChange={(e) => {
+                      const f = e.target.files[0];
+                      e.target.value = "";
+                      inspect(f);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={importing}
+                    onClick={() => document.querySelector("#bookFile").click()}
+                  >
+                    <Upload />
+                    {importing
+                      ? "Opening file…"
+                      : b.filename
+                        ? "Change file"
+                        : "Import PDF or EPUB"}
+                  </button>
+                  <small>
+                    {b.filename ||
+                      "Choose a book from this device or enter details below."}
+                  </small>
+                  {problem && <p role="alert">{problem}</p>}
+                </div>
+              )}
               {field(b, book, "title", "Book title", "Title", "text", {
                 required: true,
                 maxLength: 180,
@@ -597,17 +785,29 @@ function App() {
                 />
               </div>
               <div className="pair">
-                {field(b, book, "total", "Total pages", "e.g. 320", "number", {
-                  min: 1,
-                  max: 999999,
-                  required: true,
-                })}
+                {field(
+                  b,
+                  book,
+                  "total",
+                  b.format === "EPUB" ? "Total sections" : "Total pages",
+                  "e.g. 320",
+                  "number",
+                  { readOnly: !!b.format, min: 1, max: 999999, required: true },
+                )}
                 {b.status === 1 &&
-                  field(b, book, "page", "Current page", "", "number", {
-                    min: 0,
-                    max: b.total || 999999,
-                    required: true,
-                  })}
+                  field(
+                    b,
+                    book,
+                    "page",
+                    b.format === "EPUB" ? "Current section" : "Current page",
+                    "",
+                    "number",
+                    {
+                      min: 0,
+                      max: b.total || 999999,
+                      required: true,
+                    },
+                  )}
               </div>
               <label>Cover style</label>
               <div className="covers">
@@ -623,7 +823,9 @@ function App() {
                   </button>
                 ))}
               </div>
-              <button className="primary">Save book</button>
+              <button disabled={importing} className="primary">
+                Save book
+              </button>
             </form>
           )}
           {modal === "detail" && (
@@ -640,6 +842,17 @@ function App() {
                 </div>
               </div>
               {b.sample && <p>Sample book</p>}
+              {b.fileId && (
+                <div className="filebox">
+                  <small>
+                    {b.format} · {b.filename}
+                  </small>
+                  <button onClick={() => launch(b)}>
+                    <BookOpen />
+                    Read book
+                  </button>
+                </div>
+              )}
               <div className="actions">
                 <button
                   className="primary"
@@ -659,7 +872,11 @@ function App() {
                 <button
                   className="danger"
                   onClick={() => {
-                    if (confirm("Delete this book and all its notes?"))
+                    if (
+                      confirm(
+                        "Delete this book, its saved copy and all its notes?",
+                      )
+                    )
                       save({
                         books: books.filter((x) => x.id !== b.id),
                         notes: notes.filter((x) => x.book !== b.id),
@@ -680,18 +897,27 @@ function App() {
                 put({
                   ...b,
                   page: +b.page,
+                  offset: 0,
                   status: +b.page === b.total ? 3 : 1,
                 });
               }}
             >
               <b>{b.title}</b>
               <Progress b={b} />
-              {field(b, book, "page", "Last page read", "", "number", {
-                required: true,
-                min: 0,
-                max: b.total,
-                onFocus: (e) => e.target.select(),
-              })}
+              {field(
+                b,
+                book,
+                "page",
+                b.format === "EPUB" ? "Last section read" : "Last page read",
+                "",
+                "number",
+                {
+                  required: true,
+                  min: 0,
+                  max: b.total,
+                  onFocus: (e) => e.target.select(),
+                },
+              )}
               <input
                 type="range"
                 aria-label="Page"
@@ -808,7 +1034,9 @@ function App() {
               </p>
               <p>
                 Books and notes stay in this browser. Back up before changing
-                devices or clearing site data.
+                devices or clearing site data. JSON backups include progress and
+                notes. Keep your original PDF and EPUB files to reattach using
+                Edit book on another device.
               </p>
               <button
                 onClick={() => {
@@ -851,7 +1079,7 @@ function App() {
                           d.books.length +
                           " books and " +
                           d.notes.length +
-                          " notes?",
+                          " notes? Local book copies outside this backup will be removed.",
                       ) &&
                       save(d)
                     )
