@@ -1,11 +1,11 @@
-const prefix='folio:'+self.registration.scope+':', key=prefix+'bd33f8d098c637ca';
+const prefix='folio:'+self.registration.scope+':', key=prefix+'90555d52b1ecce3a';
 self.oninstall=event=>event.waitUntil((async()=>{
  const cache=await caches.open(key)
  const version=key.slice(-16)
  const home=await fetch('./index.html?release='+version,{cache:'reload'})
- if(!home.ok||!(await home.clone().text()).includes('assets/index-B2k0nmbI.js')) throw Error('Waiting for new release')
+ if(!home.ok||!(await home.clone().text()).includes('assets/index-B6hs7dqk.js')) throw Error('Waiting for new release')
  await cache.put('index.html',home)
- await cache.addAll(["192.png","512.png","app.webmanifest","licenses.txt","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-B2k0nmbI.js","assets/index-BbDL7RUA.css","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"].map(f=>new Request(f,{cache:'reload'})))
+ await cache.addAll(["192.png","512.png","app.webmanifest","licenses.txt","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-B6hs7dqk.js","assets/index-CQ-bzHkg.css","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"].map(f=>new Request(f,{cache:'reload'})))
  await self.skipWaiting()
 })())
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k)))).then(()=>clients.claim()))

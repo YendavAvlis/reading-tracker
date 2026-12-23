@@ -1,3 +1,21 @@
+import { enter, useReadingClock, toast } from "./Rhythm";
+import { Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
+const prefKey = "folio-view:" + new URL(".", location.href).pathname;
+const themes = ["Paper", "Sepia", "Dusk", "Night"];
+const fonts = ["Classic", "Lora", "Sans"];
+function getPrefs() {
+  let p = {};
+  try {
+    p = JSON.parse(localStorage.getItem(prefKey)) || {};
+  } catch {}
+  return {
+    theme: themes.includes(p.theme) ? p.theme : "Paper",
+    font: fonts.includes(p.font) ? p.font : "Classic",
+    spacing: [1.45, 1.72, 2].includes(p.spacing) ? p.spacing : 1.72,
+    EPUB: p.EPUB >= 0.8 && p.EPUB <= 3 ? +p.EPUB : 1,
+    PDF: p.PDF >= 0.8 && p.PDF <= 3 ? +p.PDF : 1,
+  };
+}
 import React, { useState, useEffect, useRef } from "react";
 import {
   ChevronLeft,
@@ -13,8 +31,66 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
   const [doc, setDoc] = useState(null),
     [error, fail] = useState(""),
     [page, turn] = useState(book.page || 1),
-    [zoom, scale] = useState(1),
+    [prefs, setPrefs] = useState(getPrefs),
+    [panel, settings] = useState(false),
+    [focus, hide] = useState(false),
+    [width, resize] = useState(window.innerWidth),
+    [fraction, advance] = useState(book.offset || 0),
     [busy, loading] = useState(true);
+  const zoom = prefs[book.format];
+  const dir = useRef(0),
+    appearance = useRef(null);
+  const theme = prefs.theme.toLowerCase();
+  const touch = useRef(null);
+  function swipeStart(e) {
+    const el = e.currentTarget;
+    touch.current =
+      !panel &&
+      !busy &&
+      doc &&
+      e.touches.length === 1 &&
+      el.scrollWidth <= el.clientWidth + 1
+        ? e.touches[0]
+        : null;
+  }
+  function swipeEnd(e) {
+    const t = touch.current;
+    touch.current = null;
+    if (!t || window.getSelection()?.toString() || !doc || busy) return;
+    const dx = e.changedTouches[0].clientX - t.clientX;
+    const dy = e.changedTouches[0].clientY - t.clientY;
+    if (Math.abs(dx) > Math.max(70, Math.abs(dy) * 2))
+      jump(Math.min(doc.total, Math.max(1, page + (dx < 0 ? 1 : -1))));
+  }
+
+  useReadingClock(!!doc && !busy && !error && !panel);
+  function change(patch) {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    try {
+      localStorage.setItem(prefKey, JSON.stringify(next));
+    } catch {
+      toast("Could not save appearance", "error");
+    }
+  }
+  function scale(fn) {
+    change({ [book.format]: fn(zoom) });
+  }
+  useEffect(() => {
+    let timer;
+    const measure = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => resize(window.innerWidth), 150);
+    };
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      clearTimeout(timer);
+    };
+  }, []);
+  React.useLayoutEffect(() => {
+    if (panel) return enter(appearance.current);
+  }, [panel]);
   const area = useRef(),
     paper = useRef(),
     dialog = useRef(),
@@ -22,6 +98,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
+    enter(el);
     document.body.style.overflow = "hidden";
     let stale = false,
       opened;
@@ -84,6 +161,10 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           out.style.fontSize = zoom * 1.16 + "rem";
           out.replaceChildren(doc.chapter(page));
         }
+        if (dir.current) {
+          enter(out, { x: dir.current * 14, y: 0 });
+          dir.current = 0;
+        }
         frame.scrollLeft = 0;
         frame.scrollTop =
           position.current *
@@ -104,10 +185,24 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
       stale = true;
       task?.cancel();
     };
-  }, [doc, page, zoom]);
+  }, [doc, page, zoom, width]);
+  React.useLayoutEffect(() => {
+    if (!area.current || !doc) return;
+    const frame = area.current;
+    frame.scrollTop =
+      position.current * Math.max(0, frame.scrollHeight - frame.clientHeight);
+  }, [prefs.spacing, prefs.font, focus, panel]);
+  const progress = Math.min(
+    100,
+    Math.round(
+      (100 * (page - 1 + (book.format === "PDF" ? 1 : fraction))) / book.total,
+    ),
+  );
   function jump(p) {
     if (p !== page) {
+      dir.current = Math.sign(p - page);
       position.current = 0;
+      advance(0);
       turn(p);
     }
   }
@@ -116,36 +211,124 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
     const el = area.current;
     position.current =
       el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+    advance(Math.min(1, Math.max(0, position.current)));
     onPosition(page, position.current);
   }
   return (
-    <dialog ref={dialog} className="reader" onCancel={close}>
-      <div className="row">
+    <dialog
+      ref={dialog}
+      aria-label="Book reader"
+      className={"reader view-" + theme + (focus ? " focused" : "")}
+      onCancel={(e) => {
+        if (panel || focus) {
+          e.preventDefault();
+          settings(false);
+          hide(false);
+        } else close();
+      }}
+    >
+      <div className="row readerTop">
         <button onClick={close} aria-label="Close reader">
           <X />
         </button>
         <strong>{book.title}</strong>
         <button
-          aria-label="Smaller"
-          disabled={zoom <= 0.8}
-          onClick={() => scale((z) => +(z - 0.2).toFixed(1))}
+          aria-label="Reading appearance"
+          aria-expanded={panel}
+          onClick={() => settings(!panel)}
         >
-          <Minus />
+          <SlidersHorizontal />
         </button>
         <button
-          aria-label="Larger"
-          disabled={zoom >= 3}
-          onClick={() => scale((z) => +(z + 0.2).toFixed(1))}
+          aria-label="Focus mode"
+          onClick={() => {
+            settings(false);
+            hide(true);
+            toast("Tap the page to show controls");
+          }}
         >
-          <Plus />
+          <Maximize2 />
         </button>
         <button
           aria-label="Add reading note"
-          disabled={!doc || busy}
+          disabled={!doc || busy || !!error}
           onClick={() => onNote(page)}
         >
           <PenLine />
         </button>
+      </div>
+      {panel && (
+        <div ref={appearance} className="appearance">
+          <div className="row">
+            <b>Reading appearance</b>
+            <button onClick={() => settings(false)}>Done</button>
+          </div>
+          <div className="themes">
+            {themes.map((t) => (
+              <button
+                key={t}
+                aria-pressed={prefs.theme === t}
+                onClick={() => change({ theme: t })}
+              >
+                <span aria-hidden="true" className={"view-" + t.toLowerCase()}>
+                  Aa
+                </span>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="row zoom">
+            <button
+              aria-label="Smaller"
+              disabled={zoom <= 0.8}
+              onClick={() => scale((z) => +(z - 0.2).toFixed(1))}
+            >
+              <Minus />
+            </button>
+            {doc?.pdf ? "Zoom" : "Text size"} · {Math.round(zoom * 100)}%
+            <button
+              aria-label="Larger"
+              disabled={zoom >= 3}
+              onClick={() => scale((z) => +(z + 0.2).toFixed(1))}
+            >
+              <Plus />
+            </button>
+          </div>
+          {book.format === "EPUB" ? (
+            <>
+              <div className="options">
+                {fonts.map((f) => (
+                  <button
+                    key={f}
+                    data-font={f}
+                    aria-pressed={prefs.font === f}
+                    onClick={() => change({ font: f })}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              <div className="options">
+                {[1.45, 1.72, 2].map((v, i) => (
+                  <button
+                    key={v}
+                    aria-pressed={prefs.spacing === v}
+                    onClick={() => change({ spacing: v })}
+                  >
+                    {["Compact", "Normal", "Airy"][i]}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <small>
+              PDF colours change with the theme. Paper shows original colours.
+            </small>
+          )}
+        </div>
+      )}
+      <div className="readerTrack">
+        <div style={{ width: progress + "%" }} />
       </div>
       {error && (
         <div role="alert">
@@ -153,16 +336,46 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           <button onClick={edit}>Edit book</button>
         </div>
       )}
-      {busy && !error && <div role="status">Opening {book.format}…</div>}
-      <div className="scroll" ref={area} onScroll={remember}>
+      {busy && !error && (
+        <div className="opening" role="status">
+          Opening {book.format}…
+        </div>
+      )}
+      <div
+        className="scroll"
+        ref={area}
+        onTouchStart={swipeStart}
+        onTouchEnd={swipeEnd}
+        onTouchCancel={() => (touch.current = null)}
+        onScroll={remember}
+        onClick={() => {
+          if (!window.getSelection()?.toString()) {
+            hide(false);
+            settings(false);
+          }
+        }}
+      >
         <div
           ref={paper}
           className={book.format}
-          style={{ visibility: error || busy ? "hidden" : "visible" }}
+          data-font={prefs.font}
+          style={{
+            lineHeight: prefs.spacing,
+            visibility: error ? "hidden" : "visible",
+          }}
         />
       </div>
+      {focus && (
+        <button
+          className="unfocus"
+          aria-label="Show controls"
+          onClick={() => hide(false)}
+        >
+          <Minimize2 />
+        </button>
+      )}
       {doc && (
-        <div className="row">
+        <div className="row readerBottom">
           <button
             aria-label="Previous"
             disabled={page <= 1}
@@ -199,6 +412,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           ) : (
             <button
               className="primary"
+              disabled={busy || !!error}
               onClick={() => {
                 onPosition(page, position.current, true);
                 close();

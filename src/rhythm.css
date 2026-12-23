@@ -1,0 +1,212 @@
+.rhythm {
+  margin: -11px 0 28px;
+  width: 100%;
+  background: #fffdf9;
+  border: 1px solid #e6ded1;
+  gap: 18px;
+  padding: 16px 22px;
+  border-radius: 18px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.rhythm:hover {
+  background: #fff9ee;
+}
+.ring {
+  width: 48px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) var(--turn), #ede6dc 0);
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+}
+.ring:before {
+  position: absolute;
+  inset: 4px;
+  content: "";
+  background: #fffdf9;
+  border-radius: 50%;
+}
+.ring svg {
+  z-index: 1;
+  color: var(--accent);
+  width: 22px;
+  height: 22px;
+}
+.goaltext b {
+  font:
+    500 20px Lora,
+    serif;
+}
+.goaltext small {
+  margin-top: 3px;
+}
+.week {
+  display: flex;
+  gap: clamp(12px, 2.4vw, 36px);
+  margin: auto;
+  justify-content: space-between;
+}
+.week span {
+  display: grid;
+  justify-items: center;
+  font-size: 12px;
+  color: #72695f;
+  font-weight: 600;
+  gap: 6px;
+}
+.week i {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  background: #eee9df;
+  border-radius: 50%;
+}
+.week .met {
+  background: #406953;
+  color: #fff;
+}
+.week svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.week .today {
+  color: var(--accent);
+}
+.today i {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 2px;
+}
+.streak,
+.goalpanel b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.streak svg,
+.goalpanel svg {
+  color: var(--accent);
+}
+.streak b {
+  font:
+    500 20px Lora,
+    serif;
+}
+.rhythm > svg {
+  color: #8c8072;
+}
+.highlight {
+  background: #f3ecdf;
+  border-radius: 14px;
+  padding: 18px;
+  font-size: 14px;
+}
+.highlight .week {
+  margin: 18px 0;
+  gap: 0;
+}
+.highlight .week .met svg {
+  color: white;
+}
+.highlight p {
+  margin: 10px 0 0;
+}
+.goalpanel form {
+  margin-top: 18px;
+  gap: 10px;
+}
+.goalpanel label svg {
+  vertical-align: middle;
+}
+.manual {
+  border: 1px solid var(--line);
+}
+.toaster {
+  position: fixed;
+  inset: auto 0 calc(30px + env(safe-area-inset-bottom));
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  z-index: 100;
+}
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #282637;
+  color: #fff;
+  padding: 13px 18px;
+  font-size: 14px;
+  box-shadow: 0 6px 24px #18122224;
+  border-radius: 14px;
+  max-width: min(92vw, 460px);
+  overflow-wrap: anywhere;
+  animation: fadeOut 0.22s 2.78s forwards;
+}
+.notice svg {
+  color: #a4e3c4;
+}
+.notice.win svg {
+  color: #ffd383;
+}
+.notice.error {
+  background: #822e24;
+  animation-delay: 4.98s;
+}
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+.bar div {
+  transition: width 0.55s ease;
+}
+@media (max-width: 760px) {
+  .rhythm {
+    padding: 13px;
+    gap: 10px;
+    margin: -9px 0 22px;
+  }
+  .rhythm .week {
+    display: none;
+  }
+  .goaltext b {
+    font-size: 17px;
+  }
+  .streak {
+    margin-left: auto;
+  }
+  .ring {
+    width: 42px;
+  }
+  .streak small {
+    font-size: 13px;
+  }
+  .toaster {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 370px) {
+  .rhythm {
+    gap: 6px;
+    padding: 10px;
+  }
+  .goaltext b {
+    font-size: 15px;
+  }
+  .streak {
+    gap: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

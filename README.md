@@ -19,3 +19,9 @@ Choose **Add book → Import PDF or EPUB**, review the title and author and save
 PDFs use page numbers and adjustable zoom. EPUBs use spine sections with adjustable text size and approximate scroll position. EPUB content is reflowed using basic formatting and embedded raster images. Interactive content, fixed layouts and exact typography are not reproduced. Use unprotected books. Large or complex documents may exceed mobile memory or storage.
 
 Files live in IndexedDB on the device and are excluded from JSON backups. Keep the originals to reattach after a device change. Removing a book also removes its saved file. The application does not upload book data.
+
+## Reading preferences and goals
+
+In a book, use the sliders icon for Paper, Sepia, Dusk and Night. PDF filters affect images too. EPUBs also offer three fonts and three line heights. Focus mode hides controls until you tap the page. Swipe horizontally between pages or sections when the content fits the screen. Reduced motion disables GSAP transitions.
+
+Tap the activity strip below the current book to change the 15-minute default, turn the goal off with zero, or log time outside Folio. A minute on a local calendar day counts toward the streak. The timer measures time with the loaded book visible, including idle reading time, and pauses when hidden or while changing appearance. It cannot verify attention. Reading time and goals are included in JSON backups. Older backups leave the current activity history intact. Reader appearance stays on the device.

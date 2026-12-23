@@ -108,3 +108,255 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
+.view-paper {
+  --sheet: #fffdf8;
+  --type: #25232c;
+  --edge: #e6e0d5;
+  --tint: #f4f0e7;
+  --mark: #994123;
+}
+.view-sepia {
+  --sheet: #f3e4c6;
+  --type: #412e21;
+  --edge: #dac5a2;
+  --tint: #ebd9b6;
+  --mark: #87391d;
+}
+.view-dusk {
+  --sheet: #282338;
+  --type: #f1e4da;
+  --edge: #49425a;
+  --tint: #363047;
+  --mark: #ffc48f;
+}
+.view-night {
+  --sheet: #101516;
+  --type: #d5dfda;
+  --edge: #323a3a;
+  --tint: #1e2727;
+  --mark: #a1dfc7;
+}
+.reader[open] {
+  color: var(--type);
+  background: var(--sheet);
+  transition:
+    background-color 0.24s,
+    color 0.24s;
+}
+.reader .row {
+  background: var(--sheet);
+  border-color: var(--edge);
+  margin: 0;
+  flex: none;
+}
+.reader .readerTop {
+  border-bottom: 0;
+}
+.reader .readerBottom {
+  border-top: 1px solid var(--edge);
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.reader .readerTop strong {
+  font:
+    500 16px Lora,
+    serif;
+  text-align: center;
+}
+.reader .readerTop button[aria-expanded="true"],
+.reader button:hover {
+  color: var(--mark);
+  background: var(--tint);
+}
+.reader .readerBottom input {
+  background: var(--tint);
+  border-color: var(--edge);
+  color: inherit;
+}
+.reader .readerBottom .primary {
+  background: var(--mark);
+  color: var(--sheet);
+}
+.reader .scroll {
+  min-height: 0;
+  overflow-anchor: none;
+}
+.reader .EPUB {
+  max-width: min(100%, 44rem);
+  padding: clamp(20px, 5vw, 48px) clamp(20px, 5.6vw, 46px) 20vh;
+}
+.reader .EPUB p {
+  margin: 0 0 1em;
+}
+.reader .EPUB h1,
+.reader .EPUB h2 {
+  margin: 0.55em 0 0.8em;
+  line-height: 1.25;
+  text-wrap: balance;
+  max-width: 100%;
+  color: var(--type);
+}
+.reader .EPUB[data-font="Classic"],
+.reader [data-font="Classic"] {
+  font-family: Georgia, serif;
+}
+.reader .EPUB[data-font="Lora"],
+.reader [data-font="Lora"] {
+  font-family: Lora, serif;
+}
+.reader .EPUB[data-font="Sans"],
+.reader [data-font="Sans"] {
+  font-family: "DM Sans", sans-serif;
+}
+.reader .EPUB pre {
+  white-space: pre-wrap;
+}
+.reader .PDF {
+  background: var(--tint);
+}
+.reader.view-sepia canvas {
+  filter: sepia(0.36) brightness(0.96);
+}
+.reader.view-dusk canvas {
+  filter: invert(0.86) hue-rotate(180deg) sepia(0.12);
+}
+.reader.view-night canvas {
+  filter: invert(0.94) hue-rotate(180deg) brightness(0.89);
+}
+.readerTrack {
+  height: 3px;
+  background: var(--edge);
+  flex: none;
+}
+.readerTrack div {
+  height: 100%;
+  background: var(--mark);
+  transition: width 0.25s;
+}
+.reader.focused .readerTop,
+.reader.focused .readerBottom {
+  display: none;
+}
+.reader .unfocus {
+  position: absolute;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  right: 10px;
+  background: var(--tint);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  opacity: 0.82;
+}
+.reader .opening {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.reader [role] {
+  background: var(--tint);
+  color: var(--type);
+}
+.appearance {
+  position: absolute;
+  top: calc(58px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  max-width: 480px;
+  margin: auto;
+  z-index: 4;
+  background: var(--sheet);
+  padding: 4px 18px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 24px 45px #140d2429;
+  max-height: calc(100dvh - 125px);
+  overflow: auto;
+}
+.reader .appearance .row {
+  padding: 0;
+  border: 0;
+}
+.appearance .row button,
+.appearance small {
+  color: var(--mark);
+}
+.themes,
+.options {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+.themes button,
+.options button {
+  flex: 1;
+  border: 1px solid var(--edge);
+  padding: 7px 2px;
+  font-size: 14px;
+}
+.themes button {
+  flex-direction: column;
+  gap: 6px;
+}
+.themes span {
+  background: var(--sheet);
+  color: var(--type);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  font: 500 18px Lora;
+}
+.appearance [aria-pressed="true"] {
+  border-color: var(--mark);
+  background: var(--tint);
+  color: var(--mark);
+}
+.reader .appearance .zoom {
+  background: var(--tint);
+  border-radius: 10px;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.reader .appearance .zoom button {
+  min-width: 54px;
+}
+.reader .notice {
+  color: white;
+}
+@media (max-width: 365px) {
+  .reader .row {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .reader form {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .reader input:not([hidden]) {
+    width: 3.7em;
+  }
+  .reader .readerBottom button {
+    padding-inline: 6px;
+  }
+}
+
+.reader .readerBottom {
+  flex: none;
+}
+.reader .readerTop {
+  flex: none;
+}
+.reader .readerBottom form {
+  min-width: 0;
+}
+.reader .readerBottom input:not([hidden]) {
+  min-width: 2.4em;
+}
+.reader .scroll {
+  overscroll-behavior-x: contain;
+}
+.reader .EPUB {
+  word-break: normal;
+}

@@ -1,3 +1,14 @@
+import {
+  useEntrance,
+  enter,
+  Rhythm,
+  Goals,
+  toast,
+  Toasts,
+  getRhythm,
+  validRhythm,
+  storeRhythm,
+} from "./Rhythm";
 import Install from "./Install";
 import Reader from "./Reader";
 import { storeFile, removeFile, unit, accept, issue, openBook } from "./books";
@@ -141,6 +152,7 @@ function Sheet({ children, title, close }) {
   useEffect(() => {
     let d = document.querySelector("dialog");
     d.showModal();
+    enter(d);
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
@@ -245,6 +257,13 @@ function App() {
     }
   }
   const [reading, read] = useState(null);
+  const [target, portal] = useState(null);
+  React.useLayoutEffect(() => {
+    portal(document.querySelector("dialog"));
+  }, [modal, reading]);
+  const main = React.useRef(null);
+  useEntrance(main, [screen]);
+
   function launch(x) {
     show("");
     read(x);
@@ -269,12 +288,19 @@ function App() {
     } catch {
       if (!original.warned) {
         active.current.warned = true;
-        alert("Could not save your place. Check browser storage.");
+        toast("Could not save your place. Check browser storage.", "error");
       }
     }
   }
   function leave() {
     const latest = active.current;
+    if (latest && !latest.warned)
+      toast(
+        latest.status === 3 && reading.status !== 3
+          ? "Book finished!"
+          : "Place saved · " + unit(latest) + " " + latest.page,
+        latest.status === 3 ? "win" : "ok",
+      );
     if (latest && !latest.warned)
       update((prev) => ({
         ...prev,
@@ -283,6 +309,17 @@ function App() {
     read(null);
     active.current = null;
   }
+  function savedMessage(d) {
+    if (modal === "settings") return "Backup restored";
+    if (d.books.length > books.length) return "Book added";
+    if (d.books.length < books.length)
+      return modal === "detail" ? "Book removed" : "Sample books removed";
+    if (d.notes.length < notes.length) return "Note deleted";
+    if (modal === "practice") return "Practice saved";
+    if (modal === "note") return "Note saved";
+    if (modal === "book") return "Book updated";
+    return d.books[0]?.status === 3 ? "Book finished!" : "Progress saved";
+  }
   function save(d) {
     try {
       localStorage.setItem(key, JSON.stringify(d));
@@ -290,9 +327,11 @@ function App() {
       for (const old of books)
         if (old.fileId && !d.books.some((x) => x.fileId === old.fileId))
           removeFile(old.fileId).catch(() =>
-            alert("Unable to clear a saved copy."),
+            toast("Unable to clear a saved copy.", "error"),
           );
+      const msg = savedMessage(d);
       dismiss();
+      toast(msg, msg === "Book finished!" ? "win" : "ok");
       return true;
     } catch {
       alert(
@@ -481,7 +520,7 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main className="wrap" ref={main}>
         {screen === 0 ? (
           <>
             <Install openSettings={() => show("settings")} />
@@ -534,6 +573,7 @@ function App() {
                 </div>
               </article>
             )}
+            <Rhythm open={() => show("goals")} />
             <div className="row heading">
               <h2>My bookshelf</h2>
               {search}
@@ -658,6 +698,7 @@ function App() {
           </>
         )}
       </main>
+      <Toasts target={target} />
       {reading && (
         <Reader
           book={reading}
@@ -682,18 +723,20 @@ function App() {
               book: b.id ? "Edit book" : "Add book",
               detail: "Book details",
               settings: "Settings",
+              goals: "Reading rhythm",
               progress: "Update progress",
               note: n.id ? "Edit note" : "Add note",
               practice: "Write a scene",
             }[modal]
           }
         >
+          {modal === "goals" && <Goals close={dismiss} />}
           {modal === "book" && (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (importing) return;
-                if (!b.title.trim()) return alert("Enter a title.");
+                if (!b.title.trim()) return toast("Enter a title.", "error");
                 const page =
                   b.status === 3 ? +b.total : b.status === 2 ? 0 : +b.page;
                 let x = {
@@ -943,7 +986,7 @@ function App() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (![n.idea, n.quote, n.draft].some((s) => s.trim()))
-                  return alert("Add a passage, observation or draft.");
+                  return toast("Add a passage, observation or draft.", "error");
                 save({
                   ...data,
                   notes: [
@@ -1027,27 +1070,32 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
+              <button onClick={() => show("goals")}>Reading goals</button>
               <b>
                 {offline ? "Ready for offline use" : "Offline cache not ready"}
               </b>
               <Install />
               <p>
                 Books and notes stay in this browser. Back up before changing
-                devices or clearing site data. JSON backups include progress and
-                notes. Keep your original PDF and EPUB files to reattach using
-                Edit book on another device.
+                devices or clearing site data. JSON backups include goals,
+                reading time, progress and notes. Keep your original PDF and
+                EPUB files to reattach using Edit book on another device.
               </p>
               <button
                 onClick={() => {
                   let a = document.createElement("a");
                   a.href = URL.createObjectURL(
-                    new Blob([JSON.stringify(data)], {
-                      type: "application/json",
-                    }),
+                    new Blob(
+                      [JSON.stringify({ ...data, rhythm: getRhythm() })],
+                      {
+                        type: "application/json",
+                      },
+                    ),
                   );
                   a.download =
                     "Folio-" + new Date().toISOString().slice(0, 10) + ".json";
                   a.click();
+                  toast("Backup download started");
                   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
                 }}
               >
@@ -1071,20 +1119,30 @@ function App() {
                   e.target.value = "";
                   try {
                     let d = JSON.parse(await f.text());
-                    if (!valid(d)) throw Error();
+                    if (
+                      !valid(d) ||
+                      (d.rhythm !== undefined && !validRhythm(d.rhythm))
+                    )
+                      throw Error();
                     if (
                       confirm(
                         "Replace this library with " +
                           d.books.length +
                           " books and " +
                           d.notes.length +
-                          " notes? Local book copies outside this backup will be removed.",
+                          " notes? " +
+                          (d.rhythm
+                            ? "This will also replace your goal and reading time. "
+                            : "") +
+                          "Local book copies outside this backup will be removed.",
                       ) &&
-                      save(d)
-                    )
+                      save({ books: d.books, notes: d.notes })
+                    ) {
+                      if (d.rhythm) storeRhythm(d.rhythm);
                       nav(0);
+                    }
                   } catch {
-                    alert("Invalid Folio backup. Nothing changed.");
+                    toast("Invalid Folio backup. Nothing changed.", "error");
                   }
                 }}
               />
