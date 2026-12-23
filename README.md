@@ -1,1 +1,13 @@
 # reading-tracker
+
+Folio is a mobile React reading journal for studying fiction. Open a book to log pages, capture a passage and analyse technique. Use Practice to write a scene and find it in Notebook. The five sample books use illustrative progress and page counts. Remove them before starting your own library.
+
+## Hosting
+
+The prebuilt site lives in `docs/`. In GitHub Pages settings select **Deploy from a branch**, **main**, **/docs** and save. No custom workflow is required. Open https://yendavavlis.github.io/reading-tracker/ after deployment. On Android, open in Chrome and select **Add to Home screen**. Wait until Settings shows offline readiness before disconnecting.
+
+Books, notes and drafts stay in local browser storage. There is no account or automatic sync. Other pages on the same origin can access local storage. Keep regular JSON backups in a private location. Restoring replaces your library. Never commit personal backups to this public repository.
+
+## Development
+
+With Node 24 run `npm ci`, then `npm run build`. Commit source and regenerated docs together. Test using `npx vite preview --outDir docs` from localhost. The production build includes the offline worker and bundled fonts.

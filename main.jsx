@@ -1,0 +1,872 @@
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  BookOpen,
+  Library,
+  NotebookPen,
+  Feather,
+  Settings,
+  Search,
+  Plus,
+  X,
+  Bookmark,
+  PenLine,
+  Download,
+  Upload,
+  Trash2,
+  Check,
+} from "lucide-react";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/lora/latin-500.css";
+import { Cover, Panorama } from "./art";
+import "./style.css";
+
+const key = "folio-v1:" + new URL(".", location.href).pathname;
+const genres = ["Fantasy", "Science fiction", "Science fantasy", "Other"];
+const tabs = ["All books", "Reading", "Want to read", "Finished"];
+const skills = {
+  Worldbuilding:
+    "Show a rule of your world through the price someone pays for breaking it.",
+  Dialogue:
+    "Write a conversation where both speakers want the same thing but neither can say it.",
+  Pacing:
+    "Build tension in three sentences. Slow down the instant before the danger arrives.",
+  Character: "Reveal a fear through a small choice without naming the feeling.",
+  Description:
+    "Describe a familiar place through the senses of someone who has never been there.",
+  "Science & magic":
+    "Show a power failing at the worst moment. Let the failure reveal its limit.",
+  Voice:
+    "Tell the same discovery first as a scientist and then as a frightened witness.",
+  Foreshadowing:
+    "Plant an ordinary detail that will change meaning after a later revelation.",
+};
+const tags = Object.keys(skills);
+const demo = {
+  books: [
+    ["The Hobbit", "J.R.R. Tolkien", 127, 310, 0, 1],
+    ["Dune", "Frank Herbert", 92, 688, 1, 1],
+    ["Project Hail Mary", "Andy Weir", 0, 496, 2, 2],
+    ["Mistborn", "Brandon Sanderson", 0, 541, 3, 2],
+    ["A Wizard of Earthsea", "Ursula K. Le Guin", 205, 205, 4, 3],
+  ].map(([title, author, page, total, art, status]) => ({
+    id: "s" + art,
+    title,
+    author,
+    page,
+    total,
+    art,
+    status,
+    genre: genres[+(art === 1 || art === 2)],
+    sample: true,
+  })),
+  notes: [],
+};
+function valid(d) {
+  return (
+    d &&
+    Array.isArray(d.books) &&
+    Array.isArray(d.notes) &&
+    d.books.every(
+      (b) =>
+        b &&
+        typeof b.id === "string" &&
+        typeof b.title === "string" &&
+        b.title.trim() &&
+        typeof b.author === "string" &&
+        genres.includes(b.genre) &&
+        [1, 2, 3].includes(b.status) &&
+        [0, 1, 2, 3, 4].includes(b.art) &&
+        Number.isInteger(b.page) &&
+        Number.isInteger(b.total) &&
+        b.total > 0 &&
+        b.page >= 0 &&
+        b.page <= b.total,
+    ) &&
+    new Set(d.books.map((b) => b.id)).size === d.books.length &&
+    d.notes.every(
+      (n) =>
+        n &&
+        tags.includes(n.tag) &&
+        ["id", "book", "loc", "quote", "idea", "draft"].every(
+          (k) => typeof n[k] === "string",
+        ) &&
+        d.books.some((b) => b.id === n.book),
+    )
+  );
+}
+function start() {
+  try {
+    let d = JSON.parse(localStorage.getItem(key));
+    if (!d) return demo;
+    if (valid(d)) return d;
+  } catch {}
+  alert("Could not load your data. Check browser storage before saving.");
+  return demo;
+}
+const pct = (b) => Math.floor((b.page / b.total) * 100);
+function Progress({ b }) {
+  return (
+    <>
+      <div className="row stat">
+        <span>
+          Page {b.page} of {b.total}
+        </span>
+        <strong>{pct(b)}%</strong>
+      </div>
+      <div className="bar">
+        <div style={{ width: pct(b) + "%" }} />
+      </div>
+    </>
+  );
+}
+function Sheet({ children, title, close }) {
+  useEffect(() => {
+    let d = document.querySelector("dialog");
+    d.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+  return (
+    <dialog
+      onCancel={close}
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <section>
+        <div className="row">
+          <h2>{title}</h2>
+          <button aria-label="Close" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+function Select({ label, value, set, list }) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => set(e.target.value)}>
+        {list.map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function App() {
+  const [data, update] = useState(start),
+    { books, notes } = data,
+    [screen, go] = useState(0),
+    [tab, filter] = useState(0),
+    [q, query] = useState(""),
+    [modal, show] = useState(""),
+    [b, book] = useState({}),
+    [n, note] = useState({}),
+    [tag, choose] = useState(tags[0]),
+    [by, sort] = useState("All techniques"),
+    [offline, ready] = useState(false);
+  useEffect(() => {
+    if ("serviceWorker" in navigator)
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => ready(true))
+        .catch(() => {});
+  }, []);
+  function save(d) {
+    try {
+      localStorage.setItem(key, JSON.stringify(d));
+      update(d);
+      show("");
+      return true;
+    } catch {
+      alert(
+        "Storage is full or blocked. Export a backup and free space before saving.",
+      );
+      return false;
+    }
+  }
+  function nav(i) {
+    go(i);
+    filter(0);
+    query("");
+    sort("All techniques");
+    window.scrollTo(0, 0);
+  }
+  function put(x) {
+    if (save({ ...data, books: [x, ...books.filter((t) => t.id !== x.id)] }))
+      nav(0);
+  }
+  function edit(x) {
+    book(
+      x || {
+        id: "",
+        title: "",
+        author: "",
+        art: 0,
+        total: "",
+        page: 0,
+        status: 1,
+        genre: genres[0],
+      },
+    );
+    show("book");
+  }
+  const current = books.find((x) => x.status === 1);
+  function write(x, z, practice = false) {
+    if (!x && !z) {
+      edit();
+      return;
+    }
+    note(
+      z || {
+        id: "",
+        book: x.id,
+        loc: x.page ? "p. " + x.page : "",
+        tag: practice ? tag : tags[0],
+        quote: "",
+        idea: "",
+        draft: "",
+      },
+    );
+    show(practice ? "practice" : "note");
+  }
+  const sample = books.some((x) => x.sample);
+  function clean() {
+    if (
+      !confirm(
+        "Remove sample books and any notes you added to them? Your own books will stay.",
+      )
+    )
+      return;
+    let keep = books.filter((x) => !x.sample);
+    save({
+      books: keep,
+      notes: notes.filter((z) => keep.some((x) => x.id === z.book)),
+    });
+    nav(0);
+  }
+  const matches = (s) => s.toLowerCase().includes(q.trim().toLowerCase());
+  const shelf = books.filter(
+    (x) =>
+      (!tab || tab === x.status) &&
+      matches(x.title + " " + x.author + " " + x.genre),
+  );
+  const annotations = notes.filter(
+    (z) =>
+      (by === "All techniques" || by === z.tag) &&
+      matches(
+        [
+          books.find((x) => x.id === z.book)?.title,
+          z.tag,
+          z.loc,
+          z.idea,
+          z.quote,
+          z.draft,
+        ].join(" "),
+      ),
+  );
+  const search = (
+    <label className="search">
+      <Search />
+      <input
+        type="search"
+        aria-label="Search"
+        placeholder={screen ? "Search notes" : "Search books"}
+        value={q}
+        onChange={(e) => query(e.target.value)}
+      />
+    </label>
+  );
+  function field(
+    o,
+    set,
+    k,
+    label,
+    placeholder = "",
+    type = "text",
+    props = {},
+  ) {
+    let Input = type === "area" ? "textarea" : "input";
+    return (
+      <label>
+        {label}
+        <Input
+          type={type}
+          placeholder={placeholder}
+          value={o[k]}
+          onChange={(e) => set({ ...o, [k]: e.target.value })}
+          {...props}
+        />
+      </label>
+    );
+  }
+  function draft() {
+    return (
+      <>
+        {field(
+          n,
+          note,
+          "draft",
+          "My writing practice",
+          "Try the technique in your own scene…",
+          "area",
+          { rows: 6 },
+        )}
+      </>
+    );
+  }
+  function noteList(list) {
+    return list.map((z) => (
+      <button className="entry" key={z.id} onClick={() => write(null, z)}>
+        <small>
+          {z.tag} · {books.find((x) => x.id === z.book).title} {z.loc}
+        </small>
+        {z.quote && <blockquote>“{z.quote}”</blockquote>}
+        {z.idea && <p>{z.idea}</p>}
+        {z.draft && (
+          <p>
+            <b>My practice</b>
+            <br />
+            {z.draft}
+          </p>
+        )}
+      </button>
+    ));
+  }
+  return (
+    <>
+      <header>
+        <div className="wrap row">
+          <button className="brand" onClick={() => nav(0)}>
+            <BookOpen />
+            Folio
+          </button>
+          <nav>
+            {[Library, NotebookPen, Feather].map((Icon, i) => (
+              <button
+                key={i}
+                className={i === screen ? "active" : ""}
+                onClick={() => nav(i)}
+              >
+                <Icon />
+                {["Library", "Notebook", "Practice"][i]}
+              </button>
+            ))}
+          </nav>
+          <div className="actions">
+            <button aria-label="Settings" onClick={() => show("settings")}>
+              <Settings />
+            </button>
+            <button className="primary" onClick={() => edit()}>
+              <Plus />
+              Add book
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        {screen === 0 ? (
+          <>
+            {current ? (
+              <article>
+                <Panorama />
+                <div className="hero">
+                  <div className="eyebrow">
+                    <Bookmark fill="currentColor" />
+                    Currently reading
+                  </div>
+                  <h1>{current.title}</h1>
+                  <div className="by">{current.author}</div>
+                  <Progress b={current} />
+                  <div className="actions">
+                    <button
+                      className="paper"
+                      onClick={() => {
+                        book(current);
+                        show("progress");
+                      }}
+                    >
+                      <BookOpen />
+                      Update progress
+                    </button>
+                    <button className="glass" onClick={() => write(current)}>
+                      <PenLine />
+                      Add note
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ) : (
+              <article>
+                <Panorama />
+                <div className="hero">
+                  <h1>
+                    {books.length ? "Your next chapter" : "Start your shelf"}
+                  </h1>
+                  <p>
+                    {books.length
+                      ? "Choose a book below to start reading."
+                      : "Track your reading and collect ideas for your own story."}
+                  </p>
+                  <button className="paper" onClick={() => edit()}>
+                    <Plus />
+                    Add a book
+                  </button>
+                </div>
+              </article>
+            )}
+            <div className="row heading">
+              <h2>My bookshelf</h2>
+              {search}
+            </div>
+            <div className="tabs">
+              {tabs.map((t, i) => (
+                <button
+                  key={i}
+                  className={tab === i ? "selected" : ""}
+                  onClick={() => filter(i)}
+                >
+                  {t}{" "}
+                  <span>
+                    {i
+                      ? books.filter((x) => x.status === i).length
+                      : books.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {sample && (
+              <div className="demo">
+                Sample books included{" "}
+                <button onClick={clean}>Remove samples</button>
+              </div>
+            )}
+            <div className="shelf">
+              {shelf.map((x) => (
+                <button
+                  className="tile"
+                  key={x.id}
+                  onClick={() => {
+                    book(x);
+                    show("detail");
+                  }}
+                >
+                  <Cover b={x} />
+                  <b>{x.title}</b>
+                  <small>{x.author}</small>
+                  <small className="status">
+                    {tabs[x.status]}
+                    {x.status === 1 ? " · " + pct(x) + "%" : ""}
+                  </small>
+                </button>
+              ))}
+            </div>
+            {!shelf.length && (
+              <p>
+                {q
+                  ? "No books match your search."
+                  : "No books on this shelf yet."}
+              </p>
+            )}
+          </>
+        ) : screen === 1 ? (
+          <>
+            <div className="row heading">
+              <h2>Notebook</h2>
+              <button
+                className="primary"
+                onClick={() => write(current || books[0])}
+              >
+                <Plus />
+                {books.length ? "Add note" : "Add book"}
+              </button>
+            </div>
+            <div className="row filters">
+              {search}
+              <Select
+                label=""
+                list={["All techniques", ...tags]}
+                value={by}
+                set={sort}
+              />
+            </div>
+            {noteList(annotations)}
+            {!annotations.length && (
+              <p>
+                {notes.length
+                  ? "No matching notes."
+                  : "Save a passage, what makes it work, and how you could use it."}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <h2>Writing practice</h2>
+            <p>Choose a technique and try it in a scene of your own.</p>
+            <div className="tabs topics">
+              {tags.map((t) => (
+                <button
+                  key={t}
+                  className={tag === t ? "selected" : ""}
+                  onClick={() => choose(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <article>
+              <Panorama />
+              <div className="hero">
+                <div className="eyebrow">
+                  <Feather />
+                  {tag}
+                </div>
+                <h2>{skills[tag]}</h2>
+                <button
+                  className="paper"
+                  onClick={() => write(current || books[0], null, true)}
+                >
+                  {books.length ? "Write a scene" : "Add a book to begin"}
+                </button>
+              </div>
+            </article>
+            <h2>Related notes</h2>
+            {noteList(notes.filter((z) => z.tag === tag))}
+            {!notes.some((z) => z.tag === tag) && (
+              <p>Your notes and drafts for this technique will appear here.</p>
+            )}
+          </>
+        )}
+      </main>
+      {modal && (
+        <Sheet
+          key={modal}
+          close={() => show("")}
+          title={
+            {
+              book: b.id ? "Edit book" : "Add book",
+              detail: "Book details",
+              settings: "Settings",
+              progress: "Update progress",
+              note: n.id ? "Edit note" : "Add note",
+              practice: "Write a scene",
+            }[modal]
+          }
+        >
+          {modal === "book" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!b.title.trim()) return alert("Enter a title.");
+                let page =
+                  b.status === 3 ? +b.total : b.status === 2 ? 0 : +b.page;
+                put({
+                  ...b,
+                  title: b.title.trim(),
+                  id: b.id || crypto.randomUUID(),
+                  total: +b.total,
+                  page,
+                  status: page === +b.total ? 3 : b.status,
+                });
+              }}
+            >
+              {field(b, book, "title", "Book title", "Title", "text", {
+                required: true,
+                maxLength: 180,
+              })}
+              {field(b, book, "author", "Author", "Author name")}
+              <div className="pair">
+                <Select
+                  label="Genre"
+                  value={b.genre}
+                  set={(genre) => book({ ...b, genre })}
+                  list={genres}
+                />
+                <Select
+                  label="Status"
+                  value={tabs[b.status]}
+                  set={(t) => book({ ...b, status: tabs.indexOf(t) })}
+                  list={tabs.slice(1)}
+                />
+              </div>
+              <div className="pair">
+                {field(b, book, "total", "Total pages", "e.g. 320", "number", {
+                  min: 1,
+                  max: 999999,
+                  required: true,
+                })}
+                {b.status === 1 &&
+                  field(b, book, "page", "Current page", "", "number", {
+                    min: 0,
+                    max: b.total || 999999,
+                    required: true,
+                  })}
+              </div>
+              <label>Cover style</label>
+              <div className="covers">
+                {[0, 1, 2, 3, 4].map((art) => (
+                  <button
+                    type="button"
+                    aria-label={"Cover " + (art + 1)}
+                    aria-pressed={b.art === art}
+                    key={art}
+                    onClick={() => book({ ...b, art })}
+                  >
+                    <Cover b={{ ...b, art }} />
+                  </button>
+                ))}
+              </div>
+              <button className="primary">Save book</button>
+            </form>
+          )}
+          {modal === "detail" && (
+            <>
+              <div className="summary">
+                <Cover b={b} />
+                <div>
+                  <h2>{b.title}</h2>
+                  {b.author}
+                  <p>
+                    {b.genre} · {tabs[b.status]}
+                  </p>
+                  <Progress b={b} />
+                </div>
+              </div>
+              {b.sample && <p>Sample book</p>}
+              <div className="actions">
+                <button
+                  className="primary"
+                  onClick={() =>
+                    b.status === 2 ? put({ ...b, status: 1 }) : show("progress")
+                  }
+                >
+                  {b.status === 2 ? "Start reading" : "Update progress"}
+                </button>
+                <button onClick={() => write(b)}>
+                  <PenLine />
+                  Add note
+                </button>
+              </div>
+              <div className="row">
+                <button onClick={() => edit(b)}>Edit book</button>
+                <button
+                  className="danger"
+                  onClick={() => {
+                    if (confirm("Delete this book and all its notes?"))
+                      save({
+                        books: books.filter((x) => x.id !== b.id),
+                        notes: notes.filter((x) => x.book !== b.id),
+                      });
+                  }}
+                >
+                  <Trash2 />
+                  Delete
+                </button>
+              </div>
+              {noteList(notes.filter((x) => x.book === b.id))}
+            </>
+          )}
+          {modal === "progress" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                put({
+                  ...b,
+                  page: +b.page,
+                  status: +b.page === b.total ? 3 : 1,
+                });
+              }}
+            >
+              <b>{b.title}</b>
+              <Progress b={b} />
+              {field(b, book, "page", "Last page read", "", "number", {
+                required: true,
+                min: 0,
+                max: b.total,
+                onFocus: (e) => e.target.select(),
+              })}
+              <input
+                type="range"
+                aria-label="Page"
+                min="0"
+                max={b.total}
+                value={b.page}
+                onChange={(e) => book({ ...b, page: +e.target.value })}
+              />
+              <button className="primary">Save progress</button>
+              <button
+                type="button"
+                onClick={() => put({ ...b, page: b.total, status: 3 })}
+              >
+                <Check />
+                Mark as finished
+              </button>
+            </form>
+          )}
+          {["note", "practice"].includes(modal) && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (![n.idea, n.quote, n.draft].some((s) => s.trim()))
+                  return alert("Add a passage, observation or draft.");
+                save({
+                  ...data,
+                  notes: [
+                    { ...n, id: n.id || crypto.randomUUID() },
+                    ...notes.filter((x) => x.id !== n.id),
+                  ],
+                });
+              }}
+            >
+              <label>
+                Book
+                <select
+                  value={n.book}
+                  onChange={(e) =>
+                    note({ ...n, book: e.target.value, loc: "" })
+                  }
+                >
+                  {books.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                      {x.sample ? " (sample)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="pair">
+                {field(n, note, "loc", "Page or chapter", "Chapter 1")}
+                <Select
+                  label="Technique"
+                  list={tags}
+                  value={n.tag}
+                  set={(t) => note({ ...n, tag: t })}
+                />
+              </div>
+              {modal === "practice" ? (
+                <>
+                  <blockquote>{skills[n.tag]}</blockquote>
+                  {draft()}
+                </>
+              ) : (
+                <>
+                  {field(
+                    n,
+                    note,
+                    "quote",
+                    "Passage (optional)",
+                    "A line that caught your attention…",
+                    "area",
+                  )}
+                  {field(
+                    n,
+                    note,
+                    "idea",
+                    "What works and why?",
+                    "How did the author create that effect?",
+                    "area",
+                  )}
+                  <details open={!!n.draft}>
+                    <summary>Try it in my book</summary>
+                    <p>{skills[n.tag]}</p>
+                    {draft()}
+                  </details>
+                </>
+              )}
+              <button className="primary">
+                {modal === "practice" ? "Save to notebook" : "Save note"}
+              </button>
+              {n.id && (
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() =>
+                    confirm("Delete this note and its draft?") &&
+                    save({ ...data, notes: notes.filter((z) => z.id !== n.id) })
+                  }
+                >
+                  Delete note
+                </button>
+              )}
+            </form>
+          )}
+          {modal === "settings" && (
+            <div className="settings">
+              <b>
+                {offline ? "Ready for offline use" : "Offline cache not ready"}
+              </b>
+              <p>
+                To install on Android, open this site in Chrome and choose Add
+                to Home screen from the menu.
+              </p>
+              <p>
+                Books and notes stay in this browser. Back up before changing
+                devices or clearing site data.
+              </p>
+              <button
+                onClick={() => {
+                  let a = document.createElement("a");
+                  a.href = URL.createObjectURL(
+                    new Blob([JSON.stringify(data)], {
+                      type: "application/json",
+                    }),
+                  );
+                  a.download =
+                    "Folio-" + new Date().toISOString().slice(0, 10) + ".json";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                }}
+              >
+                <Download />
+                Export backup
+              </button>
+              <button
+                onClick={() => document.getElementById("restore").click()}
+              >
+                <Upload />
+                Restore backup
+              </button>
+              <input
+                hidden
+                id="restore"
+                type="file"
+                accept=".json"
+                onChange={async (e) => {
+                  let f = e.target.files[0];
+                  if (!f) return;
+                  e.target.value = "";
+                  try {
+                    let d = JSON.parse(await f.text());
+                    if (!valid(d)) throw Error();
+                    if (
+                      confirm(
+                        "Replace this library with " +
+                          d.books.length +
+                          " books and " +
+                          d.notes.length +
+                          " notes?",
+                      ) &&
+                      save(d)
+                    )
+                      nav(0);
+                  } catch {
+                    alert("Invalid Folio backup. Nothing changed.");
+                  }
+                }}
+              />
+              {sample && <button onClick={clean}>Remove samples</button>}
+            </div>
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
