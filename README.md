@@ -4,10 +4,10 @@ Folio is a mobile React reading journal for studying fiction. Open a book to log
 
 ## Hosting
 
-The prebuilt site lives in `docs/`. In GitHub Pages settings select **Deploy from a branch**, **main**, **/docs** and save. No custom workflow is required. Open https://yendavavlis.github.io/reading-tracker/ after deployment. On Android, open in Chrome and select **Add to Home screen**. Wait until Settings shows offline readiness before disconnecting.
+The prebuilt site lives at the root and also in `docs/`. In GitHub Pages settings select **Deploy from a branch**, **main**, **/ (root)** and save. No custom workflow is required. Open https://yendavavlis.github.io/reading-tracker/ after deployment. On Android, open in Chrome and select **Add to Home screen**. Wait until Settings shows offline readiness before disconnecting.
 
 Books, notes and drafts stay in local browser storage. There is no account or automatic sync. Other pages on the same origin can access local storage. Keep regular JSON backups in a private location. Restoring replaces your library. Never commit personal backups to this public repository.
 
 ## Development
 
-With Node 24 run `npm ci`, then `npm run build`. Commit source and regenerated docs together. Test using `npx vite preview --outDir docs` from localhost. The production build includes the offline worker and bundled fonts.
+With Node 24 run `npm ci`, then `npm run build`. Edit the sources in `src/`. Commit source and both regenerated outputs together. Test using `npx vite preview --outDir docs` from localhost. The production build includes the offline worker and bundled fonts.
