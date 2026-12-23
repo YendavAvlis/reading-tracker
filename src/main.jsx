@@ -1,3 +1,4 @@
+import Install from "./Install";
 import Reader from "./Reader";
 import { storeFile, removeFile, unit, accept, issue, openBook } from "./books";
 import React, { useState, useEffect } from "react";
@@ -483,6 +484,7 @@ function App() {
       <main className="wrap">
         {screen === 0 ? (
           <>
+            <Install openSettings={() => show("settings")} />
             {current ? (
               <article>
                 <Panorama />
@@ -1028,10 +1030,7 @@ function App() {
               <b>
                 {offline ? "Ready for offline use" : "Offline cache not ready"}
               </b>
-              <p>
-                To install on Android, open this site in Chrome and choose Add
-                to Home screen from the menu.
-              </p>
+              <Install />
               <p>
                 Books and notes stay in this browser. Back up before changing
                 devices or clearing site data. JSON backups include progress and

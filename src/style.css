@@ -691,3 +691,41 @@ summary {
     right: -27%;
   }
 }
+.install-link {
+  color: var(--accent);
+  margin: -16px 0 3px auto;
+  min-height: 44px;
+  padding-right: 3px;
+}
+.install-link svg {
+  width: 17px;
+}
+.install-panel {
+  background: #f3ede3;
+  padding: 16px;
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.install-panel p {
+  font-size: 15px;
+}
+.install-panel details p {
+  margin: 12px 0;
+}
+.install-panel input[readonly] {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: white;
+}
+.install-panel details button {
+  margin-top: 8px;
+}
+.install-done {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #285548;
+}
