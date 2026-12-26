@@ -1,3 +1,4 @@
+import { MusicButton, useMusicOpen } from "./Music";
 import { enter, useReadingClock, toast } from "./Rhythm";
 import { Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 const prefKey = "folio-view:" + new URL(".", location.href).pathname;
@@ -63,7 +64,8 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
       jump(Math.min(doc.total, Math.max(1, page + (dx < 0 ? 1 : -1))));
   }
 
-  useReadingClock(!!doc && !busy && !error && !panel);
+  const musicOpen = useMusicOpen();
+  useReadingClock(!musicOpen && !!doc && !busy && !error && !panel);
   function change(patch) {
     const next = { ...prefs, ...patch };
     setPrefs(next);
@@ -232,6 +234,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           <X />
         </button>
         <strong>{book.title}</strong>
+        <MusicButton />
         <button
           aria-label="Reading appearance"
           aria-expanded={panel}

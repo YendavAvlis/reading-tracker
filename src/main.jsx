@@ -1,3 +1,4 @@
+import { Music, MusicButton } from "./Music";
 import {
   useEntrance,
   enter,
@@ -203,7 +204,7 @@ function App() {
     if (!("serviceWorker" in navigator)) return;
     const existing = !!navigator.serviceWorker.controller;
     const refresh = () => {
-      if (existing && !document.querySelector("dialog")) location.reload();
+      if (existing && !document.querySelector("dialog, .musicButton.sounding")) location.reload();
     };
     navigator.serviceWorker.addEventListener("controllerchange", refresh);
     navigator.serviceWorker
@@ -510,6 +511,7 @@ function App() {
             ))}
           </nav>
           <div className="actions">
+            <MusicButton />
             <button aria-label="Settings" onClick={() => show("settings")}>
               <Settings />
             </button>
@@ -698,6 +700,7 @@ function App() {
           </>
         )}
       </main>
+      <Music />
       <Toasts target={target} />
       {reading && (
         <Reader

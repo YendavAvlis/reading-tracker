@@ -1,0 +1,587 @@
+import React, { useSyncExternalStore, useRef, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
+import { openDB } from "idb";
+import {
+  Music2,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  X,
+  Plus,
+  Trash2,
+  Volume2,
+  VolumeX,
+  AudioLines,
+} from "lucide-react";
+import { enter, toast } from "./Rhythm";
+import "./music.css";
+
+// One playback element lives independently of the reader, notebook and sheets.
+const key = "folio-music:" + new URL(".", location.href).pathname;
+const audio = new Audio();
+audio.preload = "metadata";
+let prefs = {};
+try {
+  prefs = JSON.parse(localStorage.getItem(key)) || {};
+} catch {}
+audio.volume = Number.isFinite(prefs.volume)
+  ? Math.max(0, Math.min(1, prefs.volume))
+  : 0.55;
+let db,
+  url,
+  loading,
+  history = [],
+  generation = 0;
+let state = {
+  open: false,
+  tracks: [],
+  current: null,
+  playing: false,
+  volume: audio.volume,
+  time: 0,
+  shuffle: !!prefs.shuffle,
+  repeat: ["off", "all", "one"].includes(prefs.repeat) ? prefs.repeat : "off",
+  message: "",
+  busy: "",
+  ready: false,
+};
+const listeners = new Set();
+function subscribe(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+const snapshot = () => state;
+function update(patch) {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+}
+export function useMusicOpen() {
+  return useSyncExternalStore(subscribe, () => state.open);
+}
+function save() {
+  if (!state.ready) return;
+  try {
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        id: state.current?.id,
+        volume: audio.volume,
+        shuffle: state.shuffle,
+        repeat: state.repeat,
+        time: audio.ended ? 0 : audio.currentTime,
+      }),
+    );
+  } catch {}
+}
+const duration = (s) =>
+  Number.isFinite(s) && s >= 0
+    ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0")
+    : "0:00";
+function message(text) {
+  update({ message: text });
+  if (!state.open) toast(text);
+}
+function media() {
+  if (!navigator.mediaSession) return;
+  try {
+    navigator.mediaSession.metadata = state.current
+      ? new MediaMetadata({
+          title: state.current.title,
+          artist: "Folio • Reading music",
+        })
+      : null;
+    navigator.mediaSession.playbackState = state.playing
+      ? "playing"
+      : state.current
+        ? "paused"
+        : "none";
+  } catch {}
+}
+function play() {
+  if (!state.current) return;
+  const id = generation;
+  if (audio.ended) audio.currentTime = 0;
+  audio.play().catch((e) => {
+    if (id !== generation || e.name === "AbortError") return;
+    update({ playing: false });
+    message(
+      e.name === "NotAllowedError"
+        ? "Tap Play to resume music."
+        : "Unable to play this track. Try another audio file.",
+    );
+  });
+}
+function toggle() {
+  if (audio.paused) play();
+  else audio.pause();
+}
+function choose(track, autoplay = true, offset = 0) {
+  generation++;
+  audio.pause();
+  if (url) URL.revokeObjectURL(url);
+  url = null;
+  audio.removeAttribute("src");
+  update({ current: track, playing: false, time: 0 });
+  if (track) {
+    url = URL.createObjectURL(track.blob);
+    audio.src = url;
+    if (offset > 0 && offset < track.length) audio.currentTime = offset;
+    if (autoplay) play();
+  } else audio.load();
+  media();
+  save();
+}
+function step(direction, automatic = false) {
+  const { tracks, current, shuffle, repeat } = state;
+  if (!current || !tracks.length) return;
+  const at = tracks.indexOf(current);
+  if (automatic && repeat === "one") {
+    audio.currentTime = 0;
+    play();
+    return;
+  }
+  let next = at + direction;
+  if (shuffle && tracks.length > 1) {
+    if (direction < 0 && history.length) {
+      choose(tracks.find((x) => x.id === history.pop()) || tracks[0]);
+      return;
+    }
+    let pool = tracks.filter((x) => x !== current && !history.includes(x.id));
+    if (!pool.length) {
+      if (automatic && repeat === "off") {
+        history = [];
+        return;
+      }
+      history = [];
+      pool = tracks.filter((x) => x !== current);
+    }
+    history.push(current.id);
+    choose(pool[Math.floor(Math.random() * pool.length)]);
+    return;
+  }
+  if (automatic && next >= tracks.length && repeat === "off") return;
+  choose(tracks[(next + tracks.length) % tracks.length]);
+}
+audio.onplay = () => {
+  update({ playing: true });
+  media();
+};
+audio.onpause = () => {
+  update({ playing: false });
+  save();
+  media();
+};
+audio.onended = () => {
+  save();
+  step(1, true);
+};
+audio.onerror = () => {
+  if (url) message("This song could not be played. Try an unprotected MP3.");
+};
+let lastSaved = 0;
+audio.ontimeupdate = () => {
+  if (state.open) update({ time: audio.currentTime });
+  if (Date.now() - lastSaved > 4000) {
+    save();
+    lastSaved = Date.now();
+  }
+};
+window.addEventListener("pagehide", save);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) save();
+});
+if (navigator.mediaSession) {
+  for (const [name, handler] of Object.entries({
+    play,
+    pause: () => audio.pause(),
+    nexttrack: () => step(1),
+    previoustrack: () => step(-1),
+  })) {
+    try {
+      navigator.mediaSession.setActionHandler(name, handler);
+    } catch {}
+  }
+}
+async function init() {
+  if (state.ready || loading) return;
+  loading = true;
+  try {
+    db = await openDB(key, 1, {
+      upgrade(database) {
+        database.createObjectStore("songs", { keyPath: "id" });
+      },
+    });
+    const tracks = (await db.getAll("songs")).sort((a, b) => a.order - b.order);
+    update({ tracks, ready: true });
+    choose(
+      tracks.find((x) => x.id === prefs.id) || tracks[0] || null,
+      false,
+      tracks.some((x) => x.id === prefs.id) ? prefs.time : 0,
+    );
+  } catch {
+    message(
+      "Music storage is unavailable. Check your browser storage settings.",
+    );
+  } finally {
+    loading = false;
+  }
+}
+function inspect(file) {
+  return new Promise((resolve, reject) => {
+    const el = new Audio(),
+      link = URL.createObjectURL(file);
+    const timer = setTimeout(() => finish(false), 12000);
+    function finish(ok) {
+      clearTimeout(timer);
+      const seconds = el.duration;
+      el.onloadedmetadata = el.onerror = null;
+      el.removeAttribute("src");
+      el.load();
+      URL.revokeObjectURL(link);
+      if (ok && Number.isFinite(seconds) && seconds > 0) resolve(seconds);
+      else reject(Error("Unplayable file"));
+    }
+    el.preload = "metadata";
+    el.onloadedmetadata = () => finish(true);
+    el.onerror = () => finish(false);
+    el.src = link;
+  });
+}
+async function add(files) {
+  if (!files.length || state.busy || !db) return;
+  const added = [];
+  let duplicate = 0,
+    failed = 0,
+    full = false;
+  update({ message: "" });
+  for (const [i, file] of files.entries()) {
+    update({ busy: "Adding " + (i + 1) + " of " + files.length + "…" });
+    if (
+      [...state.tracks, ...added].some(
+        (x) => x.name === file.name && x.blob.size === file.size,
+      )
+    ) {
+      duplicate++;
+      continue;
+    }
+    try {
+      if (
+        !file.size ||
+        !(
+          /\.(mp3|m4a|wav|ogg|oga|opus|aac|flac|weba)$/i.test(file.name) ||
+          file.type.startsWith("audio/")
+        )
+      )
+        throw Error();
+      const length = await inspect(file);
+      const track = {
+        id: crypto.randomUUID(),
+        title: file.name.replace(/\.[^.]+$/, "") || file.name,
+        name: file.name,
+        length,
+        blob: new Blob([await file.arrayBuffer()], { type: file.type }),
+        order: (state.tracks.at(-1)?.order || 0) + i + 1,
+      };
+      await db.put("songs", track);
+      added.push(track);
+    } catch (e) {
+      if (e.name === "QuotaExceededError") {
+        full = true;
+        break;
+      }
+      failed++;
+    }
+  }
+  update({ busy: "", tracks: [...state.tracks, ...added] });
+  if (!state.current && added.length) choose(added[0], false);
+  message(
+    [
+      added.length
+        ? added.length + " song" + (added.length === 1 ? "" : "s") + " added"
+        : "",
+      duplicate ? duplicate + " already in playlist" : "",
+      failed ? failed + " unreadable. Try an unprotected MP3." : "",
+      full ? "Storage full. Remaining songs were skipped." : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+}
+async function remove(track) {
+  if (
+    state.busy ||
+    !confirm(
+      "Remove “" +
+        track.title +
+        "” from Folio? Your original file stays on your phone.",
+    )
+  )
+    return;
+  update({ busy: "Removing…" });
+  try {
+    await db.delete("songs", track.id);
+    const index = state.tracks.indexOf(track);
+    const tracks = state.tracks.filter((x) => x !== track);
+    history = history.filter((id) => id !== track.id);
+    update({ tracks });
+    if (state.current === track)
+      choose(tracks[index] || tracks[0] || null, false);
+    message("Song removed from Folio");
+  } catch {
+    message("Could not remove that song.");
+  } finally {
+    update({ busy: "" });
+  }
+}
+function close() {
+  update({ open: false });
+  save();
+}
+export function MusicButton() {
+  const playing = useSyncExternalStore(subscribe, () => state.playing);
+  return (
+    <button
+      className={"musicButton" + (playing ? " sounding" : "")}
+      aria-label="Reading music"
+      title="Reading music"
+      onClick={() => {
+        update({ open: true, time: audio.currentTime, message: "" });
+        init();
+      }}
+    >
+      {playing ? <AudioLines /> : <Music2 />}
+    </button>
+  );
+}
+export function Music() {
+  const open = useMusicOpen();
+  return open ? createPortal(<Player />, document.body) : null;
+}
+function Player() {
+  const {
+    tracks,
+    current,
+    playing,
+    volume,
+    time,
+    shuffle,
+    repeat,
+    message: info,
+    busy,
+    ready,
+  } = useSyncExternalStore(subscribe, snapshot);
+  const sheet = useRef(),
+    input = useRef();
+  useLayoutEffect(() => {
+    const el = sheet.current,
+      previous = document.body.style.overflow;
+    el.showModal();
+    enter(el);
+    document.body.style.overflow = "hidden";
+    return () => {
+      el.close();
+      document.body.style.overflow = previous;
+    };
+  }, []);
+  const Add = (
+    <button
+      className="primary"
+      disabled={!!busy || !ready}
+      onClick={() => input.current.click()}
+    >
+      <Plus />
+      {busy || "Add songs"}
+    </button>
+  );
+  return (
+    <dialog
+      ref={sheet}
+      className="musicSheet"
+      aria-label="Reading music"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <section>
+        <div className="row">
+          <h2>Reading music</h2>
+          <button aria-label="Close music" onClick={close}>
+            <X />
+          </button>
+        </div>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus"
+          multiple
+          onChange={(e) => {
+            const files = Array.from(e.target.files);
+            e.target.value = "";
+            add(files);
+          }}
+        />
+        {current ? (
+          <>
+            <div className="deck">
+              <div className="songTitle">
+                <div
+                  className={"record" + (playing ? " spinning" : "")}
+                  aria-hidden="true"
+                />
+                <div>
+                  <small>{playing ? "Now playing" : "Ready to play"}</small>
+                  <b>{current.title}</b>
+                </div>
+              </div>
+              <input
+                aria-label="Song position"
+                type="range"
+                min={0}
+                max={current.length}
+                step=".1"
+                value={time}
+                onChange={(e) => {
+                  audio.currentTime = +e.target.value;
+                  update({ time: +e.target.value });
+                  save();
+                }}
+              />
+              <div className="row times">
+                <span>{duration(time)}</span>
+                <span>{duration(current.length)}</span>
+              </div>
+              <div className="transport">
+                <button
+                  aria-label="Shuffle"
+                  aria-pressed={shuffle}
+                  onClick={() => {
+                    history = [];
+                    update({ shuffle: !shuffle });
+                    save();
+                  }}
+                >
+                  <Shuffle />
+                </button>
+                <button aria-label="Previous song" onClick={() => step(-1)}>
+                  <SkipBack />
+                </button>
+                <button
+                  className="playSong"
+                  aria-label={playing ? "Pause" : "Play"}
+                  onClick={toggle}
+                >
+                  {playing ? (
+                    <Pause fill="currentColor" />
+                  ) : (
+                    <Play fill="currentColor" />
+                  )}
+                </button>
+                <button aria-label="Next song" onClick={() => step(1)}>
+                  <SkipForward />
+                </button>
+                <button
+                  aria-label={"Repeat: " + repeat}
+                  aria-pressed={repeat !== "off"}
+                  onClick={() => {
+                    const mode = { off: "all", all: "one", one: "off" }[repeat];
+                    update({
+                      repeat: mode,
+                      message: {
+                        off: "Repeat off",
+                        all: "Repeat playlist",
+                        one: "Repeat this song",
+                      }[mode],
+                    });
+                    save();
+                  }}
+                >
+                  {repeat === "one" ? <Repeat1 /> : <Repeat />}
+                </button>
+              </div>
+            </div>
+            <div className="levels">
+              {volume ? <Volume2 /> : <VolumeX />}
+              <input
+                type="range"
+                aria-label="Music volume"
+                min="0"
+                max="1"
+                step=".01"
+                value={volume}
+                onChange={(e) => {
+                  audio.volume = +e.target.value;
+                  update({ volume: audio.volume });
+                  save();
+                }}
+              />
+              <span>{Math.round(volume * 100)}%</span>
+            </div>
+            <div className="row playlistTitle">
+              <b>Playlist · {tracks.length}</b>
+              {Add}
+            </div>
+          </>
+        ) : (
+          <div className="emptyMusic">
+            <div className="record" />
+            <h3>Music for your next chapter</h3>
+            <p>
+              Choose one or more audio files from your phone. Start with an MP3,
+              then press Play and return to your book.
+            </p>
+            {Add}
+          </div>
+        )}
+        {info && (
+          <p role="status" className="musicInfo">
+            {info}
+          </p>
+        )}
+        <div className="trackList">
+          {tracks.map((song) => (
+            <div
+              key={song.id}
+              className={"song" + (song === current ? " chosen" : "")}
+            >
+              <button
+                className="selectSong"
+                aria-label={
+                  (song === current && playing ? "Pause " : "Play ") +
+                  song.title
+                }
+                onClick={() => {
+                  if (song === current) toggle();
+                  else {
+                    history = [];
+                    choose(song);
+                  }
+                }}
+              >
+                {song === current && playing ? <AudioLines /> : <Music2 />}
+                <span>{song.title}</span>
+                <small>{duration(song.length)}</small>
+              </button>
+              <button
+                disabled={!!busy}
+                aria-label={"Remove " + song.title}
+                onClick={() => remove(song)}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          ))}
+        </div>
+        <small className="localMusic">
+          Songs stay in this browser for offline listening. Keep your originals.
+          JSON backups exclude audio files.
+        </small>
+      </section>
+    </dialog>
+  );
+}

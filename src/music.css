@@ -1,0 +1,261 @@
+.musicButton.sounding {
+  color: var(--mark, var(--accent));
+  background: #be83451c;
+}
+.musicSheet {
+  background: var(--paper);
+  color: var(--ink);
+  max-height: 93dvh;
+}
+.musicSheet section {
+  padding: 20px 22px calc(20px + env(safe-area-inset-bottom));
+}
+.musicSheet section > .row {
+  margin-bottom: 12px;
+}
+.musicSheet .row h2 {
+  font-size: 24px;
+}
+.deck,
+.emptyMusic {
+  background:
+    radial-gradient(ellipse at 100% 0%, #854457, transparent 74%),
+    linear-gradient(152deg, #382a48, #1c1a31);
+  border-radius: 18px;
+  padding: 20px;
+  color: #fff9ec;
+}
+.songTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.songTitle > div:last-child {
+  min-width: 0;
+}
+.songTitle small {
+  color: #ffd5ae;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.songTitle b {
+  font:
+    500 21px/1.25 Lora,
+    serif;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.record {
+  width: 66px;
+  aspect-ratio: 1;
+  border: 1px solid #eee3;
+  box-shadow: 0 7px 12px #0004;
+  border-radius: 100%;
+  background:
+    radial-gradient(
+      circle,
+      #1b1427 0 4%,
+      #ffc581 5% 23%,
+      #ea8864 24% 29%,
+      transparent 30%
+    ),
+    repeating-radial-gradient(circle, #fdd2 0 1px, transparent 1px 4px),
+    conic-gradient(
+      #16132a,
+      #64536b,
+      #1c1628 33%,
+      #171323,
+      #544158,
+      #111128 82%,
+      #16132a
+    );
+  flex: none;
+}
+.spinning {
+  animation: vinyl 8s linear infinite;
+}
+@keyframes vinyl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.musicSheet input[type="range"] {
+  height: 32px;
+  margin: 0;
+  cursor: pointer;
+}
+.deck input[type="range"] {
+  margin-top: 10px;
+  accent-color: #ffcf98;
+}
+.times {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #ffead7;
+}
+.transport,
+.levels,
+.song {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.transport {
+  margin-top: 4px;
+}
+.transport button {
+  padding: 6px;
+  width: 44px;
+}
+.transport button[aria-pressed="true"] {
+  color: #ffc586;
+  background: #ffffff1a;
+}
+.transport .playSong {
+  background: #ffe0b9;
+  color: #241d30;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+}
+.playSong svg {
+  width: 22px;
+  height: 22px;
+}
+.levels {
+  gap: 12px;
+  padding: 10px 4px;
+  font-size: 14px;
+}
+.levels span {
+  text-align: right;
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.musicSheet section > .playlistTitle {
+  margin: 4px 0 8px;
+}
+.playlistTitle .primary {
+  padding-inline: 12px;
+}
+.musicInfo {
+  margin: 6px 0;
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.song {
+  gap: 0;
+  border-radius: 12px;
+}
+.song.chosen {
+  background: #b6744215;
+  color: var(--accent);
+}
+.song .selectSong {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.selectSong span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.selectSong small {
+  font-size: 12px;
+}
+.song button {
+  padding: 10px;
+}
+.song svg {
+  width: 17px;
+}
+.trackList {
+  max-height: 32dvh;
+  overflow-y: auto;
+}
+.emptyMusic {
+  text-align: center;
+  padding: 28px 18px;
+}
+.emptyMusic .record {
+  width: 88px;
+  margin: 0 auto 20px;
+}
+.emptyMusic h3 {
+  font:
+    500 22px Lora,
+    serif;
+  margin: 0;
+}
+.emptyMusic p {
+  line-height: 1.55;
+  color: #f0e5ec;
+  font-size: 15px;
+  max-width: 310px;
+  margin: 12px auto 20px;
+}
+.emptyMusic .primary {
+  background: #ffe2bb;
+  color: #211c2d;
+  margin: auto;
+}
+.localMusic {
+  margin: 16px 0 0;
+  line-height: 1.5;
+  font-size: 13px;
+}
+body:has(.reader.view-night, .reader.view-dusk) .musicSheet {
+  background: #242232;
+  color: #f9eddb;
+  --accent: #ffcb96;
+}
+body:has(.reader.view-night, .reader.view-dusk) .musicSheet small {
+  color: #e4d5d1;
+}
+body:has(.reader.view-night, .reader.view-dusk) .musicSheet .primary {
+  color: #211c2d;
+}
+@media (max-width: 490px) {
+  .musicSheet section {
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .deck {
+    padding: 16px;
+  }
+}
+@media (max-width: 370px) {
+  header .actions {
+    gap: 0;
+  }
+  header .actions .primary {
+    padding-inline: 9px;
+  }
+  header .wrap {
+    gap: 3px;
+  }
+  header .brand {
+    gap: 5px;
+  }
+  .reader .readerTop {
+    gap: 0;
+  }
+  .readerTop button {
+    padding-inline: 6px;
+  }
+  .musicSheet .deck {
+    padding: 14px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinning {
+    animation: none;
+  }
+}
