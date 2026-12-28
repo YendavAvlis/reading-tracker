@@ -77,7 +77,7 @@ function epub(bytes) {
     .map((el) => items.get(el.getAttribute("idref")))
     .filter(Boolean);
   if (!sections.length) throw Error("No readable sections");
-  function chapter(index) {
+  function chapter(index, plain = false) {
     const path = sections[index - 1],
       doc = xml(extract(path));
     const body = elements(doc, "body")[0];
@@ -117,7 +117,7 @@ function epub(bytes) {
           node.getAttribute("src") ||
           node.getAttribute("href") ||
           node.getAttribute("xlink:href");
-        if (!src || ++images > 40) return;
+        if (plain || !src || ++images > 40) return;
         const file = relative(path, src);
         if (!file || !/[.](png|jpe?g|gif|webp|avif)$/i.test(file)) return;
         const data = extract(file, 15);
@@ -134,7 +134,11 @@ function epub(bytes) {
       parent.append(out);
     }
     for (const child of body.childNodes) render(fragment, child);
-    if (!fragment.textContent.trim() && !fragment.querySelector("img"))
+    if (
+      !plain &&
+      !fragment.textContent.trim() &&
+      !fragment.querySelector("img")
+    )
       fragment.append(
         "This section has no readable text. Try the next section.",
       );
@@ -148,6 +152,50 @@ function epub(bytes) {
     total: sections.length,
     format: "EPUB",
     chapter,
+    cover() {
+      const meta = elements(pkg, "meta")
+        .find((m) => m.getAttribute("name") === "cover")
+        ?.getAttribute("content");
+      const file =
+        items.get(meta) ||
+        items.get(
+          elements(pkg, "item").find((m) =>
+            m.getAttribute("properties")?.split(/\s+/).includes("cover-image"),
+          )?.id,
+        );
+      if (file) return new Blob([extract(file, 15)]);
+      const first = chapter(1).querySelector("img");
+      return first && fetch(first.src).then((r) => r.blob());
+    },
+    contents() {
+      const manifest = elements(pkg, "item");
+      const nav = manifest.find((m) =>
+        m.getAttribute("properties")?.split(/\s+/).includes("nav"),
+      );
+      const file = items.get(
+        nav?.id ||
+          manifest.find(
+            (m) => m.getAttribute("media-type") === "application/x-dtbncx+xml",
+          )?.id,
+      );
+      if (!file) return [];
+      const root = xml(extract(file));
+      const toc =
+        elements(root, "nav").find(
+          (n) => n.getAttribute("epub:type") === "toc",
+        ) ||
+        elements(root, "nav")[0] ||
+        root;
+      return elements(toc, nav ? "a" : "navPoint")
+        .map((n) => {
+          const ref = nav
+            ? n.getAttribute("href")
+            : elements(n, "content")[0]?.getAttribute("src");
+          const label = (nav ? n : elements(n, "text")[0])?.textContent.trim();
+          return { page: sections.indexOf(relative(file, ref)) + 1, label };
+        })
+        .filter((x) => x.page && x.label);
+    },
   };
 }
 export async function openBook(file) {
@@ -177,6 +225,7 @@ export async function openBook(file) {
       total: pdf.numPages,
       format: "PDF",
       pdf,
+      TextLayer: pdfjs.TextLayer,
       close: () => task.destroy(),
     };
   } catch (e) {

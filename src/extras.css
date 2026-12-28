@@ -1,0 +1,519 @@
+/* Library and reading journey */
+.cover img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+.customCover {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  min-height: 44px;
+}
+.customCover + .cover {
+  width: 68px;
+}
+.stars,
+.collections {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.stars button,
+.rating {
+  color: #af561d;
+}
+.stars svg {
+  width: 24px;
+  height: 24px;
+}
+.collections {
+  overflow: auto;
+  margin-top: 12px;
+  padding-bottom: 5px;
+}
+.collections button {
+  white-space: nowrap;
+  min-height: 38px;
+}
+.collections [aria-pressed="true"],
+.subtle {
+  color: var(--accent);
+  background: #f5e8da;
+}
+.journey,
+.labLink {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  margin: -18px auto 28px;
+  padding: 16px 22px;
+  background: linear-gradient(116deg, #242334, #39304c 75%, #52394a);
+  border-radius: 17px;
+  color: #ffe4ae;
+}
+.journey span,
+.journey em {
+  display: block;
+}
+.journey em {
+  margin-top: 3px;
+  color: #fff9ee;
+  font:
+    500 15px/1.5 Lora,
+    serif;
+}
+.journey svg:first-child {
+  width: 29px;
+  height: 29px;
+}
+.journey svg:last-child,
+.labLink span {
+  margin-left: auto;
+}
+.journey:hover,
+.labLink:hover {
+  background: #39304c;
+}
+.labLink {
+  margin: 0 0 20px;
+}
+.labLink span {
+  font-size: 12px;
+}
+.rank {
+  background: linear-gradient(128deg, #2d273f, #713c44);
+  color: #fff4df;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.rank svg {
+  color: #ffcf83;
+}
+.rank span {
+  font-size: 14px;
+}
+.progression progress {
+  width: 100%;
+  appearance: none;
+  height: 7px;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 10px 0 14px;
+  background: #dad5d1;
+}
+progress::-webkit-progress-bar {
+  background: #d5cfc9;
+}
+progress::-webkit-progress-value {
+  background: #a84123;
+  border-radius: 12px;
+}
+.rank progress::-webkit-progress-value {
+  background: #ffb25d;
+}
+.rank progress::-webkit-progress-bar {
+  background: #ffffff29;
+}
+.progression details form {
+  margin-top: 14px;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  text-align: center;
+  margin-bottom: 14px;
+}
+.calendar span {
+  background: #ebe5dc;
+  border-radius: 9px;
+  padding: 10px 0;
+  font-size: 14px;
+}
+.calendar .read {
+  background: #325b53;
+  color: white;
+}
+.calendar .today {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.badge {
+  padding: 15px;
+  border-radius: 14px;
+  background: #eeeae3;
+}
+.badge b {
+  display: block;
+  margin: 5px 0;
+  font: 500 17px Lora;
+}
+.earned {
+  background: #fdeaca;
+  color: #823511;
+}
+.notice.win {
+  background: linear-gradient(115deg, #214543, #392749);
+}
+.notice.win svg {
+  animation: award 1s ease-out;
+}
+@keyframes award {
+  0% {
+    transform: rotate(-100deg) scale(0.2);
+  }
+  55% {
+    transform: rotate(14deg) scale(1.55);
+  }
+}
+/* Reading surface */
+.reader .EPUB[data-font="Literata"],
+.reader [data-font="Literata"] {
+  font-family: Literata, serif;
+}
+.reader .EPUB[data-font="Atkinson"],
+.reader [data-font="Atkinson"] {
+  font-family: "Atkinson Hyperlegible", sans-serif;
+}
+.reader .EPUB[data-font="Mono"],
+.reader [data-font="Mono"] {
+  font-family: monospace;
+}
+.reader .options {
+  flex-wrap: wrap;
+}
+.reader .options [data-font] {
+  flex: 1 0 28%;
+}
+.reader .scroll {
+  isolation: isolate;
+  position: relative;
+}
+.reader .scroll:not([data-motion="Still"]) .PDF {
+  background: transparent;
+}
+.reader .scroll:not([data-motion="Still"])::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 58px 0 56px;
+  z-index: -1;
+  opacity: 0.19;
+  animation: drift 20s ease-in-out infinite alternate;
+  background-size: 160% 190%;
+}
+.reader .scroll[data-motion="Aurora"]::before {
+  background-image:
+    radial-gradient(ellipse at 12% 25%, #289c97, transparent 54%),
+    radial-gradient(ellipse at 82% 75%, #9773e6, transparent 56%);
+}
+.reader .scroll[data-motion="Embers"]::before {
+  background-image:
+    radial-gradient(ellipse at 70% 60%, #fa6b22, transparent 60%),
+    radial-gradient(#eb6624 1px, transparent 2px);
+  background-size:
+    160% 170%,
+    73px 110px;
+  animation: rise 15s linear infinite;
+}
+.reader .scroll[data-motion="Rain"]::before {
+  background-image:
+    repeating-linear-gradient(
+      102deg,
+      transparent 0 44px,
+      #7091aa44 45px,
+      transparent 46px
+    ),
+    radial-gradient(ellipse 2px 17px, #5480a5, transparent);
+  background-size:
+    100% 100%,
+    94px 168px;
+  animation: rainfall 3.2s linear infinite;
+}
+@keyframes drift {
+  to {
+    background-position: 100% 100%;
+  }
+}
+@keyframes rise {
+  to {
+    background-position:
+      0 0,
+      0 -220px;
+  }
+}
+@keyframes rainfall {
+  to {
+    background-position:
+      0 0,
+      0 168px;
+  }
+}
+.reader .capture {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 30px;
+  box-shadow: 0 4px 16px #0003;
+}
+.reader .capture:hover {
+  background: var(--mark);
+  color: var(--sheet);
+}
+.facsimile {
+  position: relative;
+  margin: auto;
+}
+.textLayer {
+  position: absolute;
+  inset: 0;
+  line-height: 1;
+  overflow: clip;
+  transform-origin: 0 0;
+  text-size-adjust: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  position: absolute;
+  white-space: pre;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  --font-height: 0;
+  --rotate: 0deg;
+  --scale-x: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x))
+    scale(var(--min-font-size-inv));
+}
+.textLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+.textLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+.textLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+.textLayer ::selection {
+  background: #6897fb77;
+}
+::highlight(study0) {
+  background: #f5cc437a;
+}
+::highlight(study1) {
+  background: #74bafa78;
+}
+::highlight(study2) {
+  background: #72d19978;
+}
+::highlight(study3) {
+  background: #f4857978;
+}
+::highlight(study4) {
+  background: #b997ef78;
+}
+::highlight(study5) {
+  background: #ffa56378;
+}
+::highlight(found) {
+  background: #f0934877;
+  text-decoration: underline;
+}
+.toolgrid,
+.swatches,
+.sounds,
+.lookup {
+  display: grid;
+  gap: 7px;
+  margin: 15px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.toolgrid button,
+.sounds button,
+.swatches button {
+  border: 1px solid var(--line);
+  flex-direction: column;
+  padding: 9px 2px;
+  font-size: 13px;
+  gap: 6px;
+}
+.toolgrid [aria-pressed="true"],
+.sounds [aria-pressed="true"],
+.swatches [aria-pressed="true"] {
+  background: #f7e7d9;
+  color: #893313;
+  border-color: var(--accent);
+}
+.swatches {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.swatches button {
+  flex-direction: row;
+  justify-content: start;
+  text-align: left;
+  padding: 6px 9px;
+}
+.swatches i {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+}
+.lookup {
+  grid-template-columns: minmax(0, 1fr) minmax(85px, 36%);
+}
+.lookup input,
+.lookup select {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 10px;
+  margin: 0;
+  background: white;
+}
+.labCard,
+.jumpRow {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  margin-top: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.labCard {
+  border-left: 5px solid;
+  white-space: pre-wrap;
+  padding-bottom: 3px;
+}
+.labCard b {
+  display: block;
+  font: 500 17px Lora;
+  margin: 9px 0;
+}
+.labCard p {
+  margin: 6px 0;
+  font-size: 15px;
+}
+.labCard button,
+.jumpRow b {
+  color: var(--accent);
+}
+.jumpRow {
+  justify-content: flex-start;
+  font-weight: 400;
+}
+.jumpRow b {
+  flex: none;
+  min-width: 28px;
+}
+.laboratory blockquote {
+  font-size: 18px;
+  overflow: auto;
+  max-height: 23dvh;
+  margin: 0;
+}
+.laboratory textarea {
+  min-height: 64px;
+}
+.atmos {
+  background: #eee9e1;
+  padding: 14px;
+  border-radius: 16px;
+}
+.atmos select {
+  width: auto;
+  margin: 0;
+}
+.atmos .row {
+  gap: 6px;
+}
+.atmos .levels input {
+  flex: 1;
+  min-width: 40px;
+  padding: 0;
+}
+.sounds {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 12px 0 0;
+}
+.sounds button {
+  font-size: 12px;
+  background: #fffdf9;
+}
+.mixes {
+  margin: 9px 0 14px;
+}
+.mixes select {
+  margin: 0;
+}
+.mixes .subtle {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.chooseSongs {
+  max-height: 170px;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.chooseSongs label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.chooseSongs input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 540px) {
+  .journey {
+    margin-top: -13px;
+    padding: 13px 15px;
+  }
+  .journey em {
+    font-size: 14px;
+  }
+  .laboratory section,
+  .musicSheet section {
+    padding-inline: 15px;
+  }
+  .reader .readerTop button {
+    padding-inline: 5px;
+  }
+  .reader .EPUB {
+    padding-inline: clamp(12px, 6%, 36px);
+  }
+  .reader .readerBottom button {
+    padding-inline: 7px;
+  }
+  .sounds {
+    gap: 4px;
+  }
+  .atmos {
+    padding: 10px;
+  }
+  .atmos small {
+    font-size: 12px;
+  }
+}

@@ -1,15 +1,23 @@
+import "@fontsource/atkinson-hyperlegible/latin-400.css";
+import "@fontsource/literata/latin-400.css";
+import { useStudy, Lab, selectable } from "./Study";
 import { MusicButton, useMusicOpen } from "./Music";
 import { enter, useReadingClock, toast } from "./Rhythm";
 import { Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 const prefKey = "folio-view:" + new URL(".", location.href).pathname;
 const themes = ["Paper", "Sepia", "Dusk", "Night"];
-const fonts = ["Classic", "Lora", "Sans"];
+const fonts = ["Classic", "Lora", "Sans", "Literata", "Atkinson", "Mono"];
 function getPrefs() {
   let p = {};
   try {
     p = JSON.parse(localStorage.getItem(prefKey)) || {};
   } catch {}
   return {
+    auto: !!p.auto,
+    margin: [3, 6, 10].includes(p.margin) ? p.margin : 6,
+    motion: ["Still", "Aurora", "Embers", "Rain"].includes(p.motion)
+      ? p.motion
+      : "Still",
     theme: themes.includes(p.theme) ? p.theme : "Paper",
     font: fonts.includes(p.font) ? p.font : "Classic",
     spacing: [1.45, 1.72, 2].includes(p.spacing) ? p.spacing : 1.72,
@@ -28,7 +36,7 @@ import {
 } from "lucide-react";
 import { loadFile, openBook, issue, unit } from "./books";
 import "./reader.css";
-export default function Reader({ book, onPosition, close, onNote, edit }) {
+export default function Reader({ book, onPosition, close, edit }) {
   const [doc, setDoc] = useState(null),
     [error, fail] = useState(""),
     [page, turn] = useState(book.page || 1),
@@ -41,7 +49,16 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
   const zoom = prefs[book.format];
   const dir = useRef(0),
     appearance = useRef(null);
-  const theme = prefs.theme.toLowerCase();
+  const [hour, setHour] = useState(new Date().getHours());
+  useEffect(() => {
+    const t = setInterval(() => setHour(new Date().getHours()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const theme = prefs.auto
+    ? hour >= 19 || hour < 7
+      ? "night"
+      : "paper"
+    : prefs.theme.toLowerCase();
   const touch = useRef(null);
   function swipeStart(e) {
     const el = e.currentTarget;
@@ -65,7 +82,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
   }
 
   const musicOpen = useMusicOpen();
-  useReadingClock(!musicOpen && !!doc && !busy && !error && !panel);
+
   function change(patch) {
     const next = { ...prefs, ...patch };
     setPrefs(next);
@@ -97,6 +114,11 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
     paper = useRef(),
     dialog = useRef(),
     position = useRef(book.offset || 0);
+  const study = useStudy({ book, page, busy, paper, area, zoom, width, jump });
+  useReadingClock(
+    !study.tool && !musicOpen && !!doc && !busy && !error && !panel,
+  );
+  const first = useRef(book.destination);
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
@@ -158,7 +180,11 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           });
           await task.promise;
           if (stale) return;
-          out.replaceChildren(canvas);
+          const box = await selectable(doc, p, canvas, width).catch(
+            () => canvas,
+          );
+          if (stale) return;
+          out.replaceChildren(box);
         } else {
           out.style.fontSize = zoom * 1.16 + "rem";
           out.replaceChildren(doc.chapter(page));
@@ -172,6 +198,13 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           position.current *
           Math.max(0, frame.scrollHeight - frame.clientHeight);
         onPosition(page, position.current);
+        requestAnimationFrame(() => {
+          if (stale) return;
+          if (first.current) {
+            study.go(first.current);
+            first.current = null;
+          } else study.locate();
+        });
       } catch (e) {
         if (!stale)
           fail(
@@ -193,7 +226,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
     const frame = area.current;
     frame.scrollTop =
       position.current * Math.max(0, frame.scrollHeight - frame.clientHeight);
-  }, [prefs.spacing, prefs.font, focus, panel]);
+  }, [prefs.spacing, prefs.font, prefs.margin, focus, panel]);
   const progress = Math.min(
     100,
     Math.round(
@@ -234,7 +267,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           <X />
         </button>
         <strong>{book.title}</strong>
-        <MusicButton />
+        <MusicButton book={book} />
         <button
           aria-label="Reading appearance"
           aria-expanded={panel}
@@ -253,9 +286,12 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           <Maximize2 />
         </button>
         <button
-          aria-label="Add reading note"
+          aria-label="Reading tools"
           disabled={!doc || busy || !!error}
-          onClick={() => onNote(page)}
+          onClick={() => {
+            settings(false);
+            study.open(study.pick ? "Study" : "Saved");
+          }}
         >
           <PenLine />
         </button>
@@ -270,12 +306,32 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
             {themes.map((t) => (
               <button
                 key={t}
-                aria-pressed={prefs.theme === t}
-                onClick={() => change({ theme: t })}
+                aria-pressed={!prefs.auto && prefs.theme === t}
+                onClick={() => change({ theme: t, auto: false })}
               >
                 <span aria-hidden="true" className={"view-" + t.toLowerCase()}>
                   Aa
                 </span>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="options">
+            <button
+              aria-pressed={prefs.auto}
+              onClick={() => change({ auto: !prefs.auto })}
+            >
+              Auto · Paper by day, Night from 19:00
+            </button>
+          </div>
+          <small>Animated background</small>
+          <div className="options">
+            {["Still", "Aurora", "Embers", "Rain"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={prefs.motion === t}
+                onClick={() => change({ motion: t })}
+              >
                 {t}
               </button>
             ))}
@@ -308,6 +364,17 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
                     onClick={() => change({ font: f })}
                   >
                     {f}
+                  </button>
+                ))}
+              </div>
+              <div className="options">
+                {[3, 6, 10].map((margin, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={prefs.margin === margin}
+                    onClick={() => change({ margin })}
+                  >
+                    {["Narrow", "Medium", "Wide"][i]}
                   </button>
                 ))}
               </div>
@@ -346,6 +413,7 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
       )}
       <div
         className="scroll"
+        data-motion={prefs.motion}
         ref={area}
         onTouchStart={swipeStart}
         onTouchEnd={swipeEnd}
@@ -363,11 +431,33 @@ export default function Reader({ book, onPosition, close, onNote, edit }) {
           className={book.format}
           data-font={prefs.font}
           style={{
+            paddingInline:
+              book.format === "EPUB" ? prefs.margin + "%" : undefined,
             lineHeight: prefs.spacing,
             visibility: error ? "hidden" : "visible",
           }}
         />
       </div>
+      {study.pick && !study.tool && (
+        <button
+          className="primary capture"
+          onPointerDown={(e) => e.preventDefault()}
+          onClick={() => study.open("Study")}
+        >
+          <PenLine /> Highlight or look up
+        </button>
+      )}
+      {study.tool && (
+        <Lab
+          books={[book]}
+          book={book}
+          page={page}
+          offset={position.current}
+          doc={doc}
+          study={study}
+          onClose={study.close}
+        />
+      )}
       {focus && (
         <button
           className="unfocus"

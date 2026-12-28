@@ -1,33 +1,30 @@
-# reading-tracker
+# Folio 1.9
 
-Folio is a mobile React reading journal for studying fiction. Open a book to log pages, capture a passage and analyse technique. Use Practice to write a scene and find it in Notebook. The five sample books use illustrative progress and page counts. Remove them before starting your own library.
+Folio is a mobile React reading journal for studying fantasy and science fiction. This release combines 1.4, 1.5, 1.6, 1.8 and 1.9.
 
-## Hosting
+## Publishing on GitHub Pages
 
-The prebuilt site lives at the root and also in `docs/`. In GitHub Pages settings select **Deploy from a branch**, **main**, **/ (root)** and save. No custom workflow is required. Open https://yendavavlis.github.io/reading-tracker/ after deployment. On Android, open in Chrome and choose **Install and create shortcut** or **Add to Home screen**, then **Install**. Wait until Settings shows offline readiness before disconnecting.
+Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Books, notes and drafts stay in local browser storage. There is no account or automatic sync. Other pages on the same origin can access local storage. Keep regular JSON backups in a private location. Restoring replaces your library. Never commit personal backups to this public repository.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 1.9 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+
+## Reading and writing
+
+- Use Add book to import an unprotected EPUB or PDF. In Edit book, upload a cover or choose an illustrated cover. Folio tries the embedded EPUB cover or first PDF page. Use comma-separated collection names to put one book on several shelves. A wishlist entry only needs a title.
+- In the reader, open the pen for contents, search, saved entries, notes, bookmarks and vocabulary. Long press to select text and choose Highlight or look up. Use Observation, Analysis and Application to connect a passage to your writing. Notebook opens the writer’s laboratory across books.
+- Colour categories are yellow for worldbuilding, blue for dialogue, green for character development, red for action and combat, purple for foreshadowing and orange for science and magic.
+- PDFs use page numbers. Text selection and search need a readable text layer. Image-only scans still support bookmarks and typed notes. EPUBs use spine sections and save approximate scroll position. Fixed-layout books, complex typography and interactive content may look different. Keep the same edition for accurate highlight locations. Use a current browser with CSS Custom Highlight support to see colours in the text.
+- Dictionary lookup is optional. It sends the entered term to dictionaryapi.dev over the internet. Saved vocabulary and personal definitions work offline.
+- Use the sliders for reading preferences. Auto switches between Paper and Night at 07:00 and 19:00 local time. EPUBs support six fonts, three margins and three line heights. Reduced motion turns off animation.
+- Tap Today’s reading for a daily target and manual logging. The timer counts visible reader time, including idle time. Tap the level card for badges, weekly challenges, monthly and annual targets and the calendar. Only dated completions count toward period targets. Add a finish date in Edit book for older completions.
+- Tap the music note for soundscapes and local audio. Create a playlist and choose songs. Inside a book, select a playlist and tap Use for to associate it. Playback needs a user gesture. The timer stops both soundscapes and music. Device power saving may delay it or interrupt background playback.
+
+## Backups
+
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes and studies. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+
+Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 
 ## Development
 
-With Node 24 run `npm ci`, then `npm run build`. Edit the sources in `src/`. Commit source and both regenerated outputs together. Test using `npx vite preview --outDir docs` from localhost. The production build includes the offline worker and bundled fonts.
-
-## Importing books
-
-Choose **Add book → Import PDF or EPUB**, review the title and author and save. To attach or replace a copy, select a personal book and choose **Edit book**. Open **Read book** to resume. Use the pen for a note at your current location.
-
-PDFs use page numbers and adjustable zoom. EPUBs use spine sections with adjustable text size and approximate scroll position. EPUB content is reflowed using basic formatting and embedded raster images. Interactive content, fixed layouts and exact typography are not reproduced. Use unprotected books. Large or complex documents may exceed mobile memory or storage.
-
-Files live in IndexedDB on the device and are excluded from JSON backups. Keep the originals to reattach after a device change. Removing a book also removes its saved file. The application does not upload book data.
-
-## Reading preferences and goals
-
-In a book, use the sliders icon for Paper, Sepia, Dusk and Night. PDF filters affect images too. EPUBs also offer three fonts and three line heights. Focus mode hides controls until you tap the page. Swipe horizontally between pages or sections when the content fits the screen. Reduced motion disables GSAP transitions.
-
-Tap the activity strip below the current book to change the 15-minute default, turn the goal off with zero, or log time outside Folio. A minute on a local calendar day counts toward the streak. The timer measures time with the loaded book visible, including idle reading time, and pauses when hidden or while changing appearance. It cannot verify attention. Reading time and goals are included in JSON backups. Older backups leave the current activity history intact. Reader appearance stays on the device.
-
-## Reading music
-
-Tap the music note in the library or reader, choose **Add songs**, then select local audio files. Press Play and close the panel to listen while reading. Tap the waveform to return to the player. It supports seeking, volume, next and previous tracks, shuffle and repeat (off, playlist or song). After a reload the last track is paused until you start it again.
-
-The playlist is stored in this browser in a separate IndexedDB database. No audio files are uploaded or included in backups. Keep the originals elsewhere. Removing a song removes the Folio copy only. Format support depends on the device, browser and codec. Protected downloads from subscription apps are not supported.
+With Node 24 run npm ci, npm run build and npm test. The editable project is in src/. The production build regenerates docs/ and copies the release to the root. Serve docs/ from localhost to test the service worker.

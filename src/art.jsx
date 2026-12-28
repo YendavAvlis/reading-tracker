@@ -1,3 +1,4 @@
+import { Picture } from "./Library";
 import React from "react";
 const palettes = [
   ["#193d40", "#edba65", "#82aa86", "#36665c", "#153936", "#092625"],
@@ -123,6 +124,13 @@ export function Panorama() {
   );
 }
 export function Cover({ b }) {
+  return (
+    <Picture b={b}>
+      <Art b={b} />
+    </Picture>
+  );
+}
+function Art({ b }) {
   let [a, c, d, e, f, g] = palettes[b.art],
     desert = b.art === 1,
     space = b.art === 2;

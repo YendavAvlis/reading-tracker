@@ -82,7 +82,7 @@
   margin: auto;
   box-shadow: 0 2px 8px #3213;
 }
-.reader [role],
+.reader > [role],
 .filebox {
   padding: 12px 15px;
   background: #f4eadd;
@@ -252,7 +252,7 @@ button:disabled {
   transform: translateX(-50%);
   z-index: 2;
 }
-.reader [role] {
+.reader > [role] {
   background: var(--tint);
   color: var(--type);
 }

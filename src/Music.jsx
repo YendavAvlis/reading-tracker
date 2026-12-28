@@ -1,3 +1,5 @@
+import { Atmosphere } from "./Atmosphere";
+import { journal, patch, useJournal } from "./journal";
 import React, { useSyncExternalStore, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { openDB } from "idb";
@@ -38,6 +40,10 @@ let db,
   generation = 0;
 let state = {
   open: false,
+  scene: "",
+  until: 0,
+  list: "",
+  book: null,
   tracks: [],
   current: null,
   playing: false,
@@ -62,8 +68,12 @@ function update(patch) {
 export function useMusicOpen() {
   return useSyncExternalStore(subscribe, () => state.open);
 }
+let restoring = false;
+window.addEventListener("folio-restored", () => {
+  restoring = true;
+});
 function save() {
-  if (!state.ready) return;
+  if (restoring || !state.ready) return;
   try {
     localStorage.setItem(
       key,
@@ -135,8 +145,21 @@ function choose(track, autoplay = true, offset = 0) {
   media();
   save();
 }
+function queue() {
+  const list = journal().lists.find((l) => l.id === state.list);
+  return list
+    ? state.tracks.filter((t) => list.ids.includes(t.id))
+    : state.tracks;
+}
+function activate(id) {
+  history = [];
+  update({ list: id });
+  const tracks = queue();
+  if (!tracks.includes(state.current)) choose(tracks[0] || null, false);
+}
 function step(direction, automatic = false) {
-  const { tracks, current, shuffle, repeat } = state;
+  const { current, shuffle, repeat } = state;
+  const tracks = queue();
   if (!current || !tracks.length) return;
   const at = tracks.indexOf(current);
   if (automatic && repeat === "one") {
@@ -297,7 +320,15 @@ async function add(files) {
     }
   }
   update({ busy: "", tracks: [...state.tracks, ...added] });
-  if (!state.current && added.length) choose(added[0], false);
+  if (added.length && state.list)
+    patch({
+      lists: journal().lists.map((l) =>
+        l.id === state.list
+          ? { ...l, ids: [...l.ids, ...added.map((t) => t.id)] }
+          : l,
+      ),
+    });
+  if (!state.current && added.length) choose(queue()[0] || null, false);
   message(
     [
       added.length
@@ -328,8 +359,14 @@ async function remove(track) {
     const tracks = state.tracks.filter((x) => x !== track);
     history = history.filter((id) => id !== track.id);
     update({ tracks });
+    patch({
+      lists: journal().lists.map((l) => ({
+        ...l,
+        ids: l.ids.filter((id) => id !== track.id),
+      })),
+    });
     if (state.current === track)
-      choose(tracks[index] || tracks[0] || null, false);
+      choose(queue()[index] || queue()[0] || null, false);
     message("Song removed from Folio");
   } catch {
     message("Could not remove that song.");
@@ -341,15 +378,30 @@ function close() {
   update({ open: false });
   save();
 }
-export function MusicButton() {
-  const playing = useSyncExternalStore(subscribe, () => state.playing);
+export function MusicButton({ book }) {
+  React.useEffect(() => {
+    if (!book) return;
+    let stale = false;
+    const link = journal().links[book.id];
+    if (link && journal().lists.some((l) => l.id === link))
+      init().then(() => {
+        if (!stale && state.ready) activate(link);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [book?.id]);
+  const playing = useSyncExternalStore(
+    subscribe,
+    () => !!(state.playing || state.scene),
+  );
   return (
     <button
       className={"musicButton" + (playing ? " sounding" : "")}
       aria-label="Reading music"
       title="Reading music"
       onClick={() => {
-        update({ open: true, time: audio.currentTime, message: "" });
+        update({ open: true, book, time: audio.currentTime, message: "" });
         init();
       }}
     >
@@ -363,7 +415,9 @@ export function Music() {
 }
 function Player() {
   const {
-    tracks,
+    tracks: all,
+    list,
+    book,
     current,
     playing,
     volume,
@@ -374,6 +428,17 @@ function Player() {
     busy,
     ready,
   } = useSyncExternalStore(subscribe, snapshot);
+  const { lists, links } = useJournal();
+  const [editing, edit] = React.useState(false);
+  const active = lists.find((l) => l.id === list);
+  const tracks = queue();
+  function membership(song) {
+    const ids = active.ids.includes(song.id)
+      ? active.ids.filter((id) => id !== song.id)
+      : [...active.ids, song.id];
+    if (patch({ lists: lists.map((l) => (l === active ? { ...l, ids } : l)) }))
+      activate(list);
+  }
   const sheet = useRef(),
     input = useRef();
   useLayoutEffect(() => {
@@ -426,6 +491,107 @@ function Player() {
             add(files);
           }}
         />
+        <Atmosphere state={state} update={update} pause={() => audio.pause()} />
+        <div className="mixes">
+          <div className="row">
+            <select
+              aria-label="Playlist"
+              value={list}
+              onChange={(e) => {
+                activate(e.target.value);
+                edit(false);
+              }}
+            >
+              <option value="">All songs</option>
+              {lists.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+            <button
+              disabled={!ready || !!busy}
+              onClick={() => {
+                const name = prompt("Name your playlist")?.trim().slice(0, 55);
+                if (!name) return;
+                const id = crypto.randomUUID();
+                if (patch({ lists: [...lists, { id, name, ids: [] }] })) {
+                  activate(id);
+                  edit(true);
+                }
+              }}
+            >
+              <Plus />
+              Playlist
+            </button>
+          </div>
+          {active && (
+            <>
+              <div className="row">
+                <button onClick={() => edit(!editing)}>
+                  {editing ? "Done" : "Choose songs"}
+                </button>
+                <button
+                  aria-label="Delete playlist"
+                  onClick={() => {
+                    if (
+                      confirm("Delete this playlist? Your songs will stay.")
+                    ) {
+                      const next = Object.fromEntries(
+                        Object.entries(links).filter(([, v]) => v !== list),
+                      );
+                      if (
+                        patch({
+                          lists: lists.filter((l) => l !== active),
+                          links: next,
+                        })
+                      ) {
+                        activate("");
+                        edit(false);
+                      }
+                    }
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+              {editing && (
+                <div className="chooseSongs">
+                  {all.length ? (
+                    all.map((t) => (
+                      <label key={t.id}>
+                        <input
+                          type="checkbox"
+                          checked={active.ids.includes(t.id)}
+                          onChange={() => membership(t)}
+                        />
+                        {t.title}
+                      </label>
+                    ))
+                  ) : (
+                    <small>Use Add songs to fill this playlist.</small>
+                  )}
+                </div>
+              )}
+              {book && (
+                <button
+                  className="subtle"
+                  onClick={() =>
+                    patch({
+                      links: {
+                        ...links,
+                        [book.id]: links[book.id] === list ? "" : list,
+                      },
+                    })
+                  }
+                >
+                  {links[book.id] === list ? "Unlink from " : "Use for "}
+                  {book.title}
+                </button>
+              )}
+            </>
+          )}
+        </div>
         {current ? (
           <>
             <div className="deck">
@@ -579,7 +745,7 @@ function Player() {
         </div>
         <small className="localMusic">
           Songs stay in this browser for offline listening. Keep your originals.
-          JSON backups exclude audio files.
+          Full ZIP backups include your songs and playlists.
         </small>
       </section>
     </dialog>

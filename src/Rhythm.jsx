@@ -123,7 +123,7 @@ window.addEventListener("storage", (e) => {
   if (e.key === key) refresh(read());
 });
 export const getRhythm = () => state;
-function useRhythm() {
+export function useRhythm() {
   return useSyncExternalStore(subscribe, getRhythm);
 }
 export function storeRhythm(r) {
@@ -136,7 +136,7 @@ export function storeRhythm(r) {
     return false;
   }
 }
-function day(offset = 0, now = new Date()) {
+export function day(offset = 0, now = new Date()) {
   const d = new Date(
     now.getFullYear(),
     now.getMonth(),

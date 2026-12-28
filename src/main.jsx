@@ -36,10 +36,17 @@ import "@fontsource/dm-sans/latin-600.css";
 import "@fontsource/lora/latin-500.css";
 import { Cover, Panorama } from "./art";
 import "./style.css";
+import "./extras.css";
+import { Lab } from "./Study";
+import { Journey } from "./Journey";
+import { Archive } from "./Archive";
+import { journal, patch, useJournal, validExtra } from "./journal";
+import { day } from "./Rhythm";
+import { Details, coverOf, shelves } from "./Library";
 
 const key = "folio-v1:" + new URL(".", location.href).pathname;
 const genres = ["Fantasy", "Science fiction", "Science fantasy", "Other"];
-const tabs = ["All books", "Reading", "Want to read", "Finished"];
+const tabs = ["All books", "Reading", "Wishlist", "Finished"];
 const skills = {
   Worldbuilding:
     "Show a rule of your world through the price someone pays for breaking it.",
@@ -94,12 +101,17 @@ function valid(d) {
         typeof b.title === "string" &&
         b.title.trim() &&
         typeof b.author === "string" &&
+        ["coverId", "review", "shelves", "finished"].every(
+          (k) => b[k] == null || typeof b[k] === "string",
+        ) &&
+        (b.rating == null ||
+          (Number.isInteger(b.rating) && b.rating >= 0 && b.rating <= 5)) &&
         genres.includes(b.genre) &&
         [1, 2, 3].includes(b.status) &&
         [0, 1, 2, 3, 4].includes(b.art) &&
         Number.isInteger(b.page) &&
         Number.isInteger(b.total) &&
-        b.total > 0 &&
+        (b.total > 0 || (b.total === 0 && b.status === 2 && !b.fileId)) &&
         b.page >= 0 &&
         b.page <= b.total,
     ) &&
@@ -135,6 +147,7 @@ const pct = (b) =>
       )
     : Math.floor((b.page / b.total) * 100);
 function Progress({ b }) {
+  if (!b.total) return <small>Page count unknown</small>;
   return (
     <>
       <div className="row stat">
@@ -161,7 +174,10 @@ function Sheet({ children, title, close }) {
   }, []);
   return (
     <dialog
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => e.target === e.currentTarget && close()}
     >
       <section>
@@ -189,6 +205,10 @@ function Select({ label, value, set, list }) {
   );
 }
 function App() {
+  const [collection, pickShelf] = useState(""),
+    [lab, showLab] = useState(false),
+    [locked, lock] = useState(false);
+  const { marks } = useJournal();
   const [data, update] = useState(start),
     { books, notes } = data,
     [screen, go] = useState(0),
@@ -204,7 +224,8 @@ function App() {
     if (!("serviceWorker" in navigator)) return;
     const existing = !!navigator.serviceWorker.controller;
     const refresh = () => {
-      if (existing && !document.querySelector("dialog, .musicButton.sounding")) location.reload();
+      if (existing && !document.querySelector("dialog, .musicButton.sounding"))
+        location.reload();
     };
     navigator.serviceWorker.addEventListener("controllerchange", refresh);
     navigator.serviceWorker
@@ -235,6 +256,8 @@ function App() {
     try {
       doc = await openBook(file);
       if (session.current !== token) return;
+      const preview = await coverOf(doc).catch(() => undefined);
+      if (session.current !== token) return;
       const fallback = file.name.replace(/\.(pdf|epub)$/i, "");
       const author = String(doc.author || "").trim(),
         title = String(doc.title || "").trim();
@@ -244,6 +267,9 @@ function App() {
           (pending && !b.id ? "" : b.title) || title.slice(0, 180) || fallback,
         author: (pending && !b.id ? "" : b.author) || author,
         format: doc.format,
+        preview,
+        coverId: undefined,
+        styled: false,
         filename: file.name,
         total: doc.total,
         page: b.status === 3 ? doc.total : Math.min(+b.page, doc.total),
@@ -265,9 +291,10 @@ function App() {
   const main = React.useRef(null);
   useEntrance(main, [screen]);
 
-  function launch(x) {
+  function launch(x, destination) {
+    showLab(false);
     show("");
-    read(x);
+    read(destination ? { ...x, page: destination.page, destination } : x);
   }
   const active = React.useRef(null);
   function remember(page, offset, finished = false) {
@@ -277,6 +304,8 @@ function App() {
     if (!original) return;
     const x = {
       ...original,
+      destination: undefined,
+      finished: finished && !original.finished ? day() : original.finished,
       page,
       offset,
       status: finished ? 3 : original.status === 3 ? 3 : 1,
@@ -323,6 +352,21 @@ function App() {
   }
   function save(d) {
     try {
+      if (modal !== "settings")
+        d.books = d.books.map((x) =>
+          x.status === 3
+            ? {
+                ...x,
+                finished:
+                  x.finished ||
+                  (books.find((z) => z.id === x.id)?.status !== 3
+                    ? day()
+                    : undefined),
+              }
+            : { ...x, finished: undefined },
+        );
+      if (!valid(d)) throw Error();
+
       localStorage.setItem(key, JSON.stringify(d));
       update(d);
       for (const old of books)
@@ -330,6 +374,20 @@ function App() {
           removeFile(old.fileId).catch(() =>
             toast("Unable to clear a saved copy.", "error"),
           );
+      for (const old of books) {
+        if (old.coverId && !d.books.some((b) => b.coverId === old.coverId))
+          removeFile(old.coverId).catch(() => {});
+        if (old.fileId && !d.books.some((b) => b.fileId === old.fileId))
+          removeFile("thumb-" + old.fileId).catch(() => {});
+      }
+      const ids = new Set(d.books.map((b) => b.id));
+      if (books.some((x) => !ids.has(x.id)))
+        patch({
+          marks: journal().marks.filter((m) => ids.has(m.book)),
+          links: Object.fromEntries(
+            Object.entries(journal().links).filter(([id]) => ids.has(id)),
+          ),
+        });
       const msg = savedMessage(d);
       dismiss();
       toast(msg, msg === "Book finished!" ? "win" : "ok");
@@ -343,6 +401,7 @@ function App() {
   }
   function nav(i) {
     go(i);
+    pickShelf("");
     filter(0);
     query("");
     sort("All techniques");
@@ -403,10 +462,14 @@ function App() {
     nav(0);
   }
   const matches = (s) => s.toLowerCase().includes(q.trim().toLowerCase());
+  const collections = [...new Set(books.flatMap(shelves))].sort();
   const shelf = books.filter(
     (x) =>
       (!tab || tab === x.status) &&
-      matches(x.title + " " + x.author + " " + x.genre),
+      (!collections.includes(collection) || shelves(x).includes(collection)) &&
+      matches(
+        x.title + " " + x.author + " " + x.genre + " " + (x.shelves || ""),
+      ),
   );
   const annotations = notes.filter(
     (z) =>
@@ -576,6 +639,7 @@ function App() {
               </article>
             )}
             <Rhythm open={() => show("goals")} />
+            <Journey books={books} notes={notes} open={() => show("journey")} />
             <div className="row heading">
               <h2>My bookshelf</h2>
               {search}
@@ -596,6 +660,25 @@ function App() {
                 </button>
               ))}
             </div>
+            {!!collections.length && (
+              <div className="collections">
+                <button
+                  aria-pressed={!collections.includes(collection)}
+                  onClick={() => pickShelf("")}
+                >
+                  All shelves
+                </button>
+                {collections.map((c) => (
+                  <button
+                    key={c}
+                    aria-pressed={collection === c}
+                    onClick={() => pickShelf(c)}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
             {sample && (
               <div className="demo">
                 Sample books included{" "}
@@ -615,6 +698,9 @@ function App() {
                   <Cover b={x} />
                   <b>{x.title}</b>
                   <small>{x.author}</small>
+                  {!!x.rating && (
+                    <small className="rating">{"★".repeat(x.rating)}</small>
+                  )}
                   <small className="status">
                     {x.format && x.format + " · "}
                     {tabs[x.status]}
@@ -643,6 +729,9 @@ function App() {
                 {books.length ? "Add note" : "Add book"}
               </button>
             </div>
+            <button className="labLink" onClick={() => showLab(true)}>
+              <Feather /> Writer’s laboratory <span>{marks.length} saved</span>
+            </button>
             <div className="row filters">
               {search}
               <Select
@@ -702,6 +791,9 @@ function App() {
       </main>
       <Music />
       <Toasts target={target} />
+      {lab && (
+        <Lab books={books} launch={launch} onClose={() => showLab(false)} />
+      )}
       {reading && (
         <Reader
           book={reading}
@@ -711,28 +803,30 @@ function App() {
             edit(active.current || reading);
             leave();
           }}
-          onNote={(page) => {
-            write({ ...reading, page });
-            leave();
-          }}
         />
       )}
       {modal && (
         <Sheet
           key={modal}
-          close={dismiss}
+          close={() => {
+            if (!locked) dismiss();
+          }}
           title={
             {
               book: b.id ? "Edit book" : "Add book",
               detail: "Book details",
               settings: "Settings",
               goals: "Reading rhythm",
+              journey: "Reading journey",
               progress: "Update progress",
               note: n.id ? "Edit note" : "Add note",
               practice: "Write a scene",
             }[modal]
           }
         >
+          {modal === "journey" && (
+            <Journey books={books} notes={notes} close={dismiss} />
+          )}
           {modal === "goals" && <Goals close={dismiss} />}
           {modal === "book" && (
             <form
@@ -752,14 +846,27 @@ function App() {
                     books.find((z) => z.id === b.id)?.page === page
                       ? b.offset
                       : 0,
-                  status: page === +b.total && !b.format ? 3 : b.status,
+                  status:
+                    b.status === 1 && page > 0 && page === +b.total && !b.format
+                      ? 3
+                      : b.status,
                 };
-                if (!pending) return put(x);
+                if (!pending && !b.preview) return put(x);
+                delete x.preview;
                 const token = ++session.current;
                 working(true);
-                x.fileId = crypto.randomUUID();
+                const staged = [];
                 try {
-                  await storeFile(x.fileId, pending);
+                  if (pending) {
+                    x.fileId = crypto.randomUUID();
+                    await storeFile(x.fileId, pending);
+                    staged.push(x.fileId);
+                  }
+                  if (b.preview) {
+                    x.coverId = crypto.randomUUID();
+                    await storeFile(x.coverId, b.preview);
+                    staged.push(x.coverId);
+                  }
                   if (
                     token !== session.current ||
                     !save({
@@ -767,11 +874,12 @@ function App() {
                       books: [x, ...books.filter((z) => z.id !== x.id)],
                     })
                   ) {
-                    await removeFile(x.fileId);
+                    await Promise.allSettled(staged.map(removeFile));
                     return;
                   }
                   nav(0);
                 } catch (e) {
+                  await Promise.allSettled(staged.map(removeFile));
                   if (token === session.current)
                     warn(
                       "Could not save this book on your device. Check available storage and try again.",
@@ -828,7 +936,13 @@ function App() {
                 <Select
                   label="Status"
                   value={tabs[b.status]}
-                  set={(t) => book({ ...b, status: tabs.indexOf(t) })}
+                  set={(t) =>
+                    book({
+                      ...b,
+                      total: b.total || "",
+                      status: tabs.indexOf(t),
+                    })
+                  }
                   list={tabs.slice(1)}
                 />
               </div>
@@ -837,10 +951,19 @@ function App() {
                   b,
                   book,
                   "total",
-                  b.format === "EPUB" ? "Total sections" : "Total pages",
+                  b.format === "EPUB"
+                    ? "Total sections"
+                    : b.status === 2
+                      ? "Total pages (optional)"
+                      : "Total pages",
                   "e.g. 320",
                   "number",
-                  { readOnly: !!b.format, min: 1, max: 999999, required: true },
+                  {
+                    readOnly: !!b.format,
+                    min: 1,
+                    max: 999999,
+                    required: b.status !== 2,
+                  },
                 )}
                 {b.status === 1 &&
                   field(
@@ -857,17 +980,56 @@ function App() {
                     },
                   )}
               </div>
-              <label>Cover style</label>
+              {b.status === 3 && !b.sample && (
+                <label>
+                  Finished on
+                  <input
+                    type="date"
+                    max={day()}
+                    value={b.finished || ""}
+                    onChange={(e) => book({ ...b, finished: e.target.value })}
+                  />
+                  <small>New completions default to today.</small>
+                </label>
+              )}
+              <Details
+                b={b}
+                book={book}
+                importing={importing}
+                working={working}
+              />
+              <label>Illustrated covers</label>
               <div className="covers">
                 {[0, 1, 2, 3, 4].map((art) => (
                   <button
                     type="button"
                     aria-label={"Cover " + (art + 1)}
-                    aria-pressed={b.art === art}
+                    aria-pressed={
+                      !b.preview &&
+                      !b.coverId &&
+                      (!b.fileId || b.styled) &&
+                      b.art === art
+                    }
                     key={art}
-                    onClick={() => book({ ...b, art })}
+                    onClick={() =>
+                      book({
+                        ...b,
+                        art,
+                        preview: undefined,
+                        coverId: undefined,
+                        styled: true,
+                      })
+                    }
                   >
-                    <Cover b={{ ...b, art }} />
+                    <Cover
+                      b={{
+                        ...b,
+                        art,
+                        preview: undefined,
+                        coverId: undefined,
+                        styled: true,
+                      }}
+                    />
                   </button>
                 ))}
               </div>
@@ -889,6 +1051,10 @@ function App() {
                   <Progress b={b} />
                 </div>
               </div>
+              {!!b.rating && <p className="rating">{"★".repeat(b.rating)}</p>}
+              {b.finished && <small>Finished {b.finished}</small>}
+              {b.shelves && <p>{shelves(b).join(" · ")}</p>}
+              {b.review && <blockquote>{b.review}</blockquote>}
               {b.sample && <p>Sample book</p>}
               {b.fileId && (
                 <div className="filebox">
@@ -905,7 +1071,11 @@ function App() {
                 <button
                   className="primary"
                   onClick={() =>
-                    b.status === 2 ? put({ ...b, status: 1 }) : show("progress")
+                    b.status === 2
+                      ? b.total
+                        ? put({ ...b, status: 1 })
+                        : edit({ ...b, status: 1, total: "" })
+                      : show("progress")
                   }
                 >
                   {b.status === 2 ? "Start reading" : "Update progress"}
@@ -1073,83 +1243,102 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <button onClick={() => show("goals")}>Reading goals</button>
+              <b>Folio · 1.9</b>
+              <button disabled={locked} onClick={() => show("goals")}>
+                Reading goals
+              </button>
               <b>
                 {offline ? "Ready for offline use" : "Offline cache not ready"}
               </b>
               <Install />
-              <p>
-                Books and notes stay in this browser. Back up before changing
-                devices or clearing site data. JSON backups include goals,
-                reading time, progress and notes. Keep your original PDF and
-                EPUB files to reattach using Edit book on another device.
-              </p>
-              <button
-                onClick={() => {
-                  let a = document.createElement("a");
-                  a.href = URL.createObjectURL(
-                    new Blob(
-                      [JSON.stringify({ ...data, rhythm: getRhythm() })],
-                      {
-                        type: "application/json",
-                      },
-                    ),
-                  );
-                  a.download =
-                    "Folio-" + new Date().toISOString().slice(0, 10) + ".json";
-                  a.click();
-                  toast("Backup download started");
-                  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-                }}
-              >
-                <Download />
-                Export backup
-              </button>
-              <button
-                onClick={() => document.getElementById("restore").click()}
-              >
-                <Upload />
-                Restore backup
-              </button>
-              <input
-                hidden
-                id="restore"
-                type="file"
-                accept=".json"
-                onChange={async (e) => {
-                  let f = e.target.files[0];
-                  if (!f) return;
-                  e.target.value = "";
-                  try {
-                    let d = JSON.parse(await f.text());
-                    if (
-                      !valid(d) ||
-                      (d.rhythm !== undefined && !validRhythm(d.rhythm))
-                    )
-                      throw Error();
-                    if (
-                      confirm(
-                        "Replace this library with " +
-                          d.books.length +
-                          " books and " +
-                          d.notes.length +
-                          " notes? " +
-                          (d.rhythm
-                            ? "This will also replace your goal and reading time. "
-                            : "") +
-                          "Local book copies outside this backup will be removed.",
-                      ) &&
-                      save({ books: d.books, notes: d.notes })
-                    ) {
-                      if (d.rhythm) storeRhythm(d.rhythm);
-                      nav(0);
-                    }
-                  } catch {
-                    toast("Invalid Folio backup. Nothing changed.", "error");
-                  }
-                }}
-              />
-              {sample && <button onClick={clean}>Remove samples</button>}
+              <Archive data={data} valid={valid} lock={lock} />
+              {!locked && (
+                <>
+                  <small>
+                    Lightweight JSON backups omit books, cover images and audio.
+                    Keep the originals to reattach on a new device.
+                  </small>
+                  <button
+                    onClick={() => {
+                      let a = document.createElement("a");
+                      a.href = URL.createObjectURL(
+                        new Blob(
+                          [
+                            JSON.stringify({
+                              ...data,
+                              journal: journal(),
+                              rhythm: getRhythm(),
+                            }),
+                          ],
+                          {
+                            type: "application/json",
+                          },
+                        ),
+                      );
+                      a.download =
+                        "Folio-" +
+                        new Date().toISOString().slice(0, 10) +
+                        ".json";
+                      a.click();
+                      toast("Backup download started");
+                      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+                    }}
+                  >
+                    <Download />
+                    Export JSON
+                  </button>
+                  <button
+                    onClick={() => document.getElementById("restore").click()}
+                  >
+                    <Upload />
+                    Restore JSON
+                  </button>
+                  <input
+                    hidden
+                    id="restore"
+                    type="file"
+                    accept=".json"
+                    onChange={async (e) => {
+                      let f = e.target.files[0];
+                      if (!f) return;
+                      e.target.value = "";
+                      try {
+                        let d = JSON.parse(await f.text());
+                        if (
+                          !valid(d) ||
+                          (d.journal && !validExtra(d.journal)) ||
+                          (d.rhythm !== undefined && !validRhythm(d.rhythm))
+                        )
+                          throw Error();
+                        if (
+                          confirm(
+                            "Replace this library with " +
+                              d.books.length +
+                              " books and " +
+                              d.notes.length +
+                              " notes? " +
+                              (d.rhythm
+                                ? "This will also replace your goal and reading time. "
+                                : "") +
+                              "Local book copies outside this backup will be removed.",
+                          ) &&
+                          save({ books: d.books, notes: d.notes })
+                        ) {
+                          if (d.rhythm) storeRhythm(d.rhythm);
+                          if (d.journal) patch(d.journal);
+                          nav(0);
+                        }
+                      } catch {
+                        toast(
+                          "Invalid Folio backup. Nothing changed.",
+                          "error",
+                        );
+                      }
+                    }}
+                  />
+                  {sample && <button onClick={clean}>Remove samples</button>}
+                </>
+              )}
             </div>
           )}
         </Sheet>
