@@ -1,3 +1,4 @@
+import { roomAwards } from "./worlds.mjs";
 import { categories, normalTag, words } from "./craft.mjs";
 
 export const ranks = [
@@ -82,6 +83,7 @@ export function validGrowth(g) {
     map(g.written, (x, d) => number(x) && validDate(d)) &&
     map(g.lengths, number) &&
     map(g.unlocked, validDate) &&
+    (g.scienceStudies === undefined || map(g.scienceStudies, validDate)) &&
     map(
       g.bonuses,
       (x, k) => number(x) && x <= 100 && validDate(k.split(":")[0]),
@@ -482,7 +484,10 @@ export function reconcile({
     if (m.kind !== "Study") continue;
     const tag = categories[m.color];
     credit("study", m.id, tag);
-    if (m.analysis.trim() && (m.observation.trim() || m.text.trim()))
+    if (
+      (m.analysis.trim() || m.responses?.slice(0, 4).some((t) => t.trim())) &&
+      (m.observation.trim() || m.text.trim())
+    )
       credit("analyse", "m" + m.id, tag);
     else if (initial) credit("legacy", m.id, tag);
   }
@@ -665,17 +670,31 @@ export function reconcile({
     "exercise",
   );
   c.perfect = Object.keys(g.bonuses).filter((k) => k.endsWith(":all")).length;
+  const sci = new Set(
+    books
+      .filter((b) => !b.sample && b.genre === "Science fiction")
+      .map((b) => b.id),
+  );
+  for (const [id, book] of [
+    ...notes.map((n) => ["n" + n.id, n.book]),
+    ...(journal.marks || []).map((m) => ["m" + m.id, m.book]),
+  ]) {
+    if (sci.has(book) && g.awards["analyse:" + id])
+      (g.scienceStudies ??= {})[id] ??= today;
+  }
   const list = collection(c, skills, reading, writing);
   for (const a of list) {
     if (a.amount >= a.goal) g.unlocked[a.id] ??= today;
     a.date = g.unlocked[a.id];
   }
   xp += sum(g.bonuses);
+  const worlds = roomAwards(g, c, reading, rankAt(xp), today);
   return {
     growth: g,
     changed: JSON.stringify(g) !== JSON.stringify(old),
     xp,
     rank: rankAt(xp),
+    worlds,
     tasks,
     weekly,
     bonus: g.bonuses[bonusKey],

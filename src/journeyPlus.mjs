@@ -351,6 +351,11 @@ export function milestones(prev, p) {
   const rewards = collection.filter((r) =>
     badges.some((a) => a.id === r.badge),
   );
+  for (const r of p.worlds || [])
+    if (r.date && !prev.growth.unlocked[r.badge]) {
+      rewards.push(r);
+      badges.push({ id: r.badge, title: r.name + " unlocked" });
+    }
   const level = p.rank.level > prev.rank.level;
   const quest = [...p.tasks, ...p.weekly].find(
     (t) => t.claimed && !prev.growth.bonuses[t.key],

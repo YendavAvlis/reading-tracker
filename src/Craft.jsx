@@ -1,3 +1,13 @@
+import {
+  challenge,
+  profile,
+  palette,
+  roomFor,
+  rooms,
+  unlocked,
+} from "./worlds.mjs";
+import { Landscape } from "./Scenery";
+import { currentLayers, setLayers } from "./sound";
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -326,6 +336,15 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
     [dirty, mark] = useState(false),
     [error, fail] = useState(""),
     [notice, tell] = useState("");
+  const [room, selectRoom] = useState("");
+  const env = useJournal(),
+    original = useRef(null);
+  useEffect(
+    () => () => {
+      if (original.current) setLayers(original.current);
+    },
+    [],
+  );
   const ref = useRef();
   const saved = work.find((w) => w.id === item.id),
     parent = work.find((w) => w.id === item.parent);
@@ -404,7 +423,10 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
   }
   return createPortal(
     <dialog
-      className="workshop"
+      className={"workshop " + (room ? "writingRoom" : "")}
+      style={
+        room ? palette({ ...profile, room, light: "Light" }, 1, 12) : undefined
+      }
       ref={ref}
       aria-label={item.kind}
       onCancel={(e) => {
@@ -426,6 +448,32 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
           <>
             <h2>{saved ? "Edit " + item.kind.toLowerCase() : actions[type]}</h2>
             {parent && <small className="cw-parent">From {parent.title}</small>}
+            {exercise && (
+              <div className="sceneWrite">
+                <label>
+                  Writing environment
+                  <select
+                    value={room}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      selectRoom(id);
+                      if (!original.current) original.current = currentLayers();
+                      setLayers(id ? roomFor(id).sounds : original.current);
+                    }}
+                  >
+                    <option value="">Keep current</option>
+                    {rooms
+                      .filter((r) => unlocked(r, env.growth))
+                      .map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {room && <Landscape room={roomFor(room)} />}
+              </div>
+            )}
             <Edit
               key={item.id}
               item={item}
@@ -547,9 +595,21 @@ export function FromStudy({ book, mark }) {
         <Feather />
         Create exercise
       </button>
+      <button className="cw-create" onClick={() => set("senses")}>
+        <Feather />
+        Sensory challenge
+      </button>
       {active && (
         <Workshop
-          initial={blankWork("Exercise", pool[0])}
+          initial={
+            active === "senses"
+              ? {
+                  ...blankWork("Exercise", pool[0]),
+                  title: "Eleven seconds",
+                  prompt: challenge(mark),
+                }
+              : blankWork("Exercise", pool[0])
+          }
           pool={pool}
           onClose={() => set(false)}
         />
@@ -624,7 +684,7 @@ export function Craft({ books, notes, children, starter }) {
     <div className="craft">
       <div className="cw-title">
         <h2>Writing practice</h2>
-        <span>Folio 2.8</span>
+        <span>Folio 3.5</span>
       </div>
       <div className="cw-tabs">
         {tabs.map((t, i) => {

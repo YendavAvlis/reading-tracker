@@ -1,3 +1,13 @@
+import {
+  registerSounds,
+  ambientPaused,
+  useLayers,
+  setLayers,
+  currentLayers,
+  ambientLevel,
+  prime,
+} from "./sound";
+import { mixFor } from "./worlds.mjs";
 import { Atmosphere } from "./Atmosphere";
 import { journal, patch, useJournal } from "./journal";
 import React, { useSyncExternalStore, useRef, useLayoutEffect } from "react";
@@ -24,7 +34,7 @@ import "./music.css";
 
 // One playback element lives independently of the reader, notebook and sheets.
 const key = "folio-music:" + new URL(".", location.href).pathname;
-const audio = new Audio();
+let audio = new Audio();
 audio.preload = "metadata";
 let prefs = {};
 try {
@@ -40,7 +50,7 @@ let db,
   generation = 0;
 let state = {
   open: false,
-  scene: "",
+  recordings: [],
   until: 0,
   list: "",
   book: null,
@@ -79,7 +89,7 @@ function save() {
       key,
       JSON.stringify({
         id: state.current?.id,
-        volume: audio.volume,
+        volume: state.volume,
         shuffle: state.shuffle,
         repeat: state.repeat,
         time: audio.ended ? 0 : audio.currentTime,
@@ -111,26 +121,96 @@ function media() {
         : "none";
   } catch {}
 }
+let outgoing,
+  fadeTimer,
+  fadeProgress = 1,
+  soft = 1;
+function setLevel() {
+  audio.volume = state.volume * soft * fadeProgress;
+  if (outgoing) outgoing.node.volume = state.volume * soft * (1 - fadeProgress);
+}
+function finishFade() {
+  clearInterval(fadeTimer);
+  if (outgoing) {
+    outgoing.node.pause();
+    URL.revokeObjectURL(outgoing.url);
+    outgoing = null;
+  }
+  fadeProgress = 1;
+  setLevel();
+}
+function soften(n) {
+  soft = n;
+  ambientLevel(journal().ambience, n);
+  setLevel();
+}
+function fadeIn(seconds) {
+  clearInterval(fadeTimer);
+  const start = performance.now();
+  fadeTimer = setInterval(() => {
+    if (audio.paused || !seconds) return finishFade();
+    fadeProgress = Math.min(1, (performance.now() - start) / (seconds * 1000));
+    setLevel();
+    if (fadeProgress >= 1) finishFade();
+  }, 45);
+}
+export function pauseSongs() {
+  finishFade();
+  audio.pause();
+}
 function play() {
   if (!state.current) return;
   const id = generation;
   if (audio.ended) audio.currentTime = 0;
-  audio.play().catch((e) => {
-    if (id !== generation || e.name === "AbortError") return;
-    update({ playing: false });
-    message(
-      e.name === "NotAllowedError"
-        ? "Tap Play to resume music."
-        : "Unable to play this track. Try another audio file.",
-    );
-  });
+  if (!outgoing && audio.paused && journal().fadeSeconds !== 0) {
+    fadeProgress = 0;
+    setLevel();
+  }
+  audio
+    .play()
+    .then(() => {
+      if (id === generation && fadeProgress < 1)
+        fadeIn(outgoing?.seconds || 0.6);
+    })
+    .catch((e) => {
+      if (id !== generation || e.name === "AbortError") return;
+      finishFade();
+      update({ playing: false });
+      message(
+        e.name === "NotAllowedError"
+          ? "Tap Play to resume music."
+          : "Unable to play this track. Try another audio file.",
+      );
+    });
 }
 function toggle() {
   if (audio.paused) play();
-  else audio.pause();
+  else pauseSongs();
 }
 function choose(track, autoplay = true, offset = 0) {
   generation++;
+  const seconds = Math.min(
+    journal().fadeSeconds ?? 3,
+    Math.max(0, audio.duration - audio.currentTime) || 0,
+    track?.length / 2 || 0,
+  );
+  finishFade();
+  if (autoplay && track && url && !audio.paused && seconds > 0.15) {
+    const old = audio;
+    old.onplay =
+      old.onpause =
+      old.onerror =
+      old.onended =
+      old.ontimeupdate =
+        null;
+    outgoing = { node: old, url, seconds };
+    url = null;
+    audio = new Audio();
+    audio.preload = "metadata";
+    fadeProgress = 0;
+    setLevel();
+    bind();
+  }
   audio.pause();
   if (url) URL.revokeObjectURL(url);
   url = null;
@@ -189,30 +269,57 @@ function step(direction, automatic = false) {
   if (automatic && next >= tracks.length && repeat === "off") return;
   choose(tracks[(next + tracks.length) % tracks.length]);
 }
-audio.onplay = () => {
-  update({ playing: true });
-  media();
-};
-audio.onpause = () => {
-  update({ playing: false });
-  save();
-  media();
-};
-audio.onended = () => {
-  save();
-  step(1, true);
-};
-audio.onerror = () => {
-  if (url) message("This song could not be played. Try an unprotected MP3.");
-};
 let lastSaved = 0;
-audio.ontimeupdate = () => {
-  if (state.open) update({ time: audio.currentTime });
-  if (Date.now() - lastSaved > 4000) {
+function bind() {
+  audio.onplay = () => {
+    update({ playing: true });
+    media();
+  };
+  audio.onpause = () => {
+    if (!audio.paused) return;
+    finishFade();
+    update({ playing: false });
     save();
-    lastSaved = Date.now();
-  }
-};
+    media();
+  };
+  audio.onended = () => {
+    save();
+    step(1, true);
+  };
+  audio.onerror = () => {
+    if (url) {
+      finishFade();
+      message("This song could not be played. Try an unprotected MP3.");
+    }
+  };
+
+  audio.ontimeupdate = () => {
+    const span = Math.min(journal().fadeSeconds ?? 3, audio.duration * 0.4);
+    if (
+      span > 0 &&
+      !outgoing &&
+      !audio.paused &&
+      !audio.ended &&
+      audio.duration - audio.currentTime <= span &&
+      state.repeat !== "one"
+    ) {
+      const list = queue();
+      const hasNext = state.shuffle
+        ? list.some((t) => t !== state.current && !history.includes(t.id))
+        : list.indexOf(state.current) < list.length - 1;
+      if (hasNext || state.repeat === "all") {
+        step(1, true);
+        return;
+      }
+    }
+    if (state.open) update({ time: audio.currentTime });
+    if (Date.now() - lastSaved > 4000) {
+      save();
+      lastSaved = Date.now();
+    }
+  };
+}
+bind();
 window.addEventListener("pagehide", save);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) save();
@@ -229,16 +336,23 @@ if (navigator.mediaSession) {
     } catch {}
   }
 }
-async function init() {
-  if (state.ready || loading) return;
-  loading = true;
+function init() {
+  if (state.ready) return Promise.resolve();
+  if (!loading) loading = loadAudio().finally(() => (loading = null));
+  return loading;
+}
+async function loadAudio() {
   try {
     db = await openDB(key, 1, {
       upgrade(database) {
         database.createObjectStore("songs", { keyPath: "id" });
       },
     });
-    const tracks = (await db.getAll("songs")).sort((a, b) => a.order - b.order);
+    const all = (await db.getAll("songs")).sort((a, b) => a.order - b.order);
+    const tracks = all.filter((t) => !t.ambient),
+      recordings = all.filter((t) => t.ambient);
+    registerSounds(recordings);
+    update({ recordings });
     update({ tracks, ready: true });
     choose(
       tracks.find((x) => x.id === prefs.id) || tracks[0] || null,
@@ -249,8 +363,6 @@ async function init() {
     message(
       "Music storage is unavailable. Check your browser storage settings.",
     );
-  } finally {
-    loading = false;
   }
 }
 function inspect(file) {
@@ -274,7 +386,7 @@ function inspect(file) {
     el.src = link;
   });
 }
-async function add(files) {
+async function add(files, ambient = false) {
   if (!files.length || state.busy || !db) return;
   const added = [];
   let duplicate = 0,
@@ -284,7 +396,7 @@ async function add(files) {
   for (const [i, file] of files.entries()) {
     update({ busy: "Adding " + (i + 1) + " of " + files.length + "…" });
     if (
-      [...state.tracks, ...added].some(
+      [...(ambient ? state.recordings : state.tracks), ...added].some(
         (x) => x.name === file.name && x.blob.size === file.size,
       )
     ) {
@@ -303,6 +415,7 @@ async function add(files) {
       const length = await inspect(file);
       const track = {
         id: crypto.randomUUID(),
+        ambient,
         title: file.name.replace(/\.[^.]+$/, "") || file.name,
         name: file.name,
         length,
@@ -318,6 +431,22 @@ async function add(files) {
       }
       failed++;
     }
+  }
+  if (ambient) {
+    const recordings = [...state.recordings, ...added];
+    registerSounds(recordings);
+    update({ busy: "", recordings });
+    message(
+      [
+        added.length + " recordings added",
+        failed ? "Some files could not be played" : "",
+        duplicate ? "Duplicates skipped" : "",
+        full ? "Storage full" : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+    return;
   }
   update({ busy: "", tracks: [...state.tracks, ...added] });
   if (added.length && state.list)
@@ -355,6 +484,23 @@ async function remove(track) {
   update({ busy: "Removing…" });
   try {
     await db.delete("songs", track.id);
+    if (track.ambient) {
+      const id = "file-" + track.id,
+        recordings = state.recordings.filter((t) => t.id !== track.id);
+      const strip = (layers) =>
+        Object.fromEntries(Object.entries(layers).filter(([k]) => k !== id));
+      setLayers(strip(currentLayers()));
+      registerSounds(recordings);
+      update({ recordings });
+      patch({
+        mixtures: (journal().mixtures || []).map((m) => ({
+          ...m,
+          layers: strip(m.layers),
+        })),
+      });
+      message("Recording removed");
+      return;
+    }
     const index = state.tracks.indexOf(track);
     const tracks = state.tracks.filter((x) => x !== track);
     history = history.filter((id) => id !== track.id);
@@ -382,7 +528,8 @@ export function MusicButton({ book }) {
   React.useEffect(() => {
     if (!book) return;
     let stale = false;
-    const link = journal().links[book.id];
+    const link =
+      journal().environments?.[book.id]?.playlist || journal().links[book.id];
     if (link && journal().lists.some((l) => l.id === link))
       init().then(() => {
         if (!stale && state.ready) activate(link);
@@ -391,13 +538,14 @@ export function MusicButton({ book }) {
       stale = true;
     };
   }, [book?.id]);
-  const playing = useSyncExternalStore(
-    subscribe,
-    () => !!(state.playing || state.scene),
-  );
+  const layers = useLayers();
+  const playing = useSyncExternalStore(subscribe, () => state.playing);
   return (
     <button
-      className={"musicButton" + (playing ? " sounding" : "")}
+      className={
+        "musicButton" +
+        (playing || Object.keys(layers).length ? " sounding" : "")
+      }
       aria-label="Reading music"
       title="Reading music"
       onClick={() => {
@@ -411,6 +559,9 @@ export function MusicButton({ book }) {
 }
 export function Music() {
   const open = useMusicOpen();
+  React.useEffect(() => {
+    init();
+  }, []);
   return open ? createPortal(<Player />, document.body) : null;
 }
 function Player() {
@@ -491,7 +642,14 @@ function Player() {
             add(files);
           }}
         />
-        <Atmosphere state={state} update={update} pause={() => audio.pause()} />
+        <Atmosphere
+          state={state}
+          update={update}
+          pause={pauseSongs}
+          soften={soften}
+          add={add}
+          remove={remove}
+        />
         <div className="mixes">
           <div className="row">
             <select
@@ -681,8 +839,8 @@ function Player() {
                 step=".01"
                 value={volume}
                 onChange={(e) => {
-                  audio.volume = +e.target.value;
-                  update({ volume: audio.volume });
+                  update({ volume: +e.target.value });
+                  setLevel();
                   save();
                 }}
               />
@@ -750,4 +908,40 @@ function Player() {
       </section>
     </dialog>
   );
+}
+
+export function useAudioLibrary() {
+  const s = useSyncExternalStore(subscribe, snapshot);
+  return {
+    files: s.recordings,
+    busy: !s.ready || !!s.busy,
+    add,
+    remove,
+    songs: s.tracks,
+    info: s.message,
+  };
+}
+export function startSounds(cfg, page, playMusic = false, transition = false) {
+  if (transition && ambientPaused()) return;
+  if (cfg.turn || cfg.room || cfg.mix || cfg.mood || cfg.pins[page])
+    try {
+      prime();
+    } catch {}
+  const apply = () => {
+    if (cfg.room || cfg.mix || cfg.mood || Object.keys(cfg.pins).length)
+      setLayers(mixFor(cfg, page, journal()));
+    if (playMusic && cfg.playlist) {
+      const id = cfg.playlist === "all" ? "" : cfg.playlist;
+      if (id && !journal().lists.some((l) => l.id === id))
+        return toast("Choose an available playlist", "error");
+      activate(id);
+      if (state.current) play();
+      else toast("This playlist is empty", "error");
+    }
+  };
+  if (state.ready) apply();
+  else
+    init().then(() => {
+      if (state.ready) apply();
+    });
 }

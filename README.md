@@ -1,12 +1,44 @@
-# Folio 2.8
+# Folio 3.5
 
-Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.8 adds unlockable rewards, personalised prompts and reading recaps.
+Folio is a mobile React reading journal for studying fantasy and science fiction. Version 3.5 adds per-book environments, an offline mixer, reading rituals and sensory writing exercises.
 
 ## Publishing on GitHub Pages
 
 Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio · 2.8 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio · 3.5 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+
+## Immersive reading in 2.9 through 3.5
+
+Before upgrading, choose Settings → Save full backup. Retain this private archive outside the repository. The release ZIP contains the compiled app and source, with no personal data. Do not restore a release ZIP in Folio.
+
+Open **Reading atmosphere** below the current book or tap the orbit icon inside the reader. Select the book and use **Apply to book** to keep the setup. **Start focus** also saves the setup and starts a timed session. Use the close button to leave without applying changes. Named mixes, recording imports, deletions and master volume changes take effect immediately.
+
+### Scenes and moods
+
+- **2.9** brings ten environments, each with an illustrated preview. Try Rainy Café, Interstellar Voyage or Scientist’s Laboratory. Use Listen to preview the sounds. Choose Light, Dark or Auto. Intensity controls visual effects independently of the volume. Use standard returns to the ordinary appearance controls and clears the mood on the current page. Other saved pins remain available.
+- **3.1** adds animated rain, snow, stars, embers, drifting particles, reflections and other edge effects. The Focus tab has an optional page-turn sound and four performance modes. Balanced targets 30 fps, Cinematic targets 60 fps, Battery saver draws a still image and Reduced motion also disables page transitions. The system motion setting and the general Reduce motion option take priority. Actual frame rates depend on the device.
+- **3.2** adds eight moods. Select a mood for the whole book or pin it to the current PDF page or EPUB section. Page pins override the general mood and return as you navigate. Remove them from Saved moods. Auto lighting uses the local time, with morning at 06:00, afternoon at 12:00, evening at 17:00 and night at 20:00. Page and section references depend on the edition.
+
+### Sound mixer in 3.0
+
+Open the music note for global playback, music imports, playlists, crossfade duration and sleep timer. Use the Mix tab to configure the ambience for one book. Toggle multiple sounds, set independent levels and use Add ambience for a local loop. Adjusting a layer creates a custom mix for the book. Save a name to reuse the mix elsewhere. A mood blends its own sounds into the base mix. Silent ambience overrides all layers without muting your own music. Use the same phone audio file as either a song or ambience by adding it to the corresponding control.
+
+Built-in ambience is synthesised locally, including stylised crowd murmur and machinery. No bundled music or streaming account is required. Song transitions overlap where track length permits. The sleep timer fades songs and ambience during the final 20 seconds. Mobile browsers may restrict autoplay, volume, background playback, sleep timing or codecs. Tap Play if needed. Imported recordings and songs use browser storage and are included in full backups. Keep your originals.
+
+### Focus sessions in 3.3
+
+Choose a duration or an open-ended session, a playlist, an objective and a technique in Focus. An optional ruler and wake lock are available. Tap a page to return to the controls. The pen beside the timer opens a study directly. The countdown measures active, visible reading time and pauses when reading tools are open. A check mark signals the target. Tap End to finish when ready.
+
+The recap counts distinct PDF pages or EPUB sections visited, studies saved, techniques recorded, XP and streak. These measures describe activity. They cannot tell how much of a page you read. For paper books keep Folio visible, enter your last page and choose Save and finish. Focus timers run only during the current session. Closing the app keeps recorded progress but ends the live timer. Wake lock needs a supported browser and can be revoked by the device.
+
+### Immersion lab in 3.4
+
+Select a passage or add a reader note. Expand Immersion lab, tag senses and answer the five optional craft questions. Save the entry. Go to Reading tools → Saved or the Notebook laboratory. Search by sense, response or passage. Sensory challenge opens a 200-word exercise about the eleven-second experiment in Legends of Science. Try a different writing environment and repeat the exercise to compare your drafts. A saved exercise can be transferred to Writing Studio using the existing flow. The transfer omits the source passage.
+
+### Environment rewards in 3.5
+
+Reading journey → Rewards → Reward environments shows the six additional unlocks. Ancient Library requires 300 minutes, Wizard’s Tower three finished fantasy books, Quantum Laboratory ten distinct analyses from science fiction books, Celestial Archives a 30-day reading streak, Master Writer’s Study 50 exercises, and Legendary Observatory rank level 50. Earned unlocks are retained. Prior reading and writing records count. The genre-specific analysis reward needs a saved link to a personal book marked Science fiction. Sample books are excluded from genre rewards.
 
 ## New in 2.6 through 2.8
 
@@ -31,7 +63,7 @@ Tap the rank card under Today’s reading. Your library, practice and reading re
 
 - Use Add book to import an unprotected EPUB or PDF. In Edit book, upload a cover or choose an illustrated cover. Folio tries the embedded EPUB cover or first PDF page. Use comma-separated collection names to put one book on several shelves. A wishlist entry only needs a title.
 - In the reader, open the pen for contents, search, saved entries, notes, bookmarks and vocabulary. Long press to select text and choose Highlight or look up. Use Observation, Analysis and Application to connect a passage to your writing. Notebook opens the writer’s laboratory across books.
-- Colour categories are yellow for worldbuilding, blue for dialogue, green for character development, red for action and combat, purple for foreshadowing and orange for science and magic.
+- Colour categories are yellow for worldbuilding, blue for dialogue, green for character development, red for action and combat, purple for foreshadowing orange for science and magic, teal for pacing, tan for description and pink for voice.
 - PDFs use page numbers. Text selection and search need a readable text layer. Image-only scans still support bookmarks and typed notes. EPUBs use spine sections and save approximate scroll position. Fixed-layout books, complex typography and interactive content may look different. Keep the same edition for accurate highlight locations. Use a current browser with CSS Custom Highlight support to see colours in the text.
 - Dictionary lookup is optional. It sends the entered term to dictionaryapi.dev over the internet. Saved vocabulary and personal definitions work offline.
 - Use the sliders for reading preferences. Auto switches between Paper and Night at 07:00 and 19:00 local time. EPUBs support six fonts, three margins and three line heights. Reduced motion turns off animation.
@@ -51,7 +83,7 @@ In Practice, open Exercises, Compare, Techniques or Manuscript. Quick practice a
 
 ## Backups
 
-Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges, skill history, selected rewards and feedback preferences. Folio 1.9, 2.0 and 2.5 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges, skill history, selected rewards, feedback preferences, sensory responses, environment assignments, mood pins and mix settings. Folio 1.9, 2.0, 2.5 and 2.8 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
 
 Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 

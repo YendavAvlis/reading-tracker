@@ -1,3 +1,7 @@
+import { Door, Studio, PaperSession, Recap, snapshotSession } from "./Worlds";
+import { forBook } from "./worlds.mjs";
+import { startSounds, pauseSongs } from "./Music";
+import { setLayers } from "./sound";
 import { Celebrations, FeedbackSettings } from "./Celebrate";
 import { preferences } from "./journeyPlus.mjs";
 import { Music, MusicButton } from "./Music";
@@ -50,6 +54,7 @@ import { blankWork, prompts } from "./craft.mjs";
 import { Details, coverOf, shelves } from "./Library";
 
 import "./experience.css";
+import "./worlds.css";
 const key = "folio-v1:" + new URL(".", location.href).pathname;
 const genres = ["Fantasy", "Science fiction", "Science fantasy", "Other"];
 const tabs = ["All books", "Reading", "Wishlist", "Finished"];
@@ -297,6 +302,39 @@ function App() {
     }
   }
   const [reading, read] = useState(null);
+  const [picker, configure] = useState(null),
+    [ritual, focusOn] = useState(null),
+    [recap, report] = useState(null);
+  function setup(x, room, page, tab) {
+    show("");
+    configure({ book: x, room, page, tab });
+  }
+  function applyWorld(x, cfg, start) {
+    const page = picker.page || x.page || 1;
+    configure(null);
+    if (start) {
+      focusOn(snapshotSession(x, cfg, progress.xp, page));
+      if (x.fileId && !reading) read(x);
+    } else {
+      if (ritual) focusOn({ ...ritual, cfg });
+      toast("Atmosphere saved for " + x.title);
+    }
+  }
+  function endRitual(last) {
+    if (!ritual) return;
+    const { book: x, cfg } = ritual;
+    if (!x.fileId && Number.isInteger(last) && last >= 0 && last <= x.total) {
+      ritual.advanced = Math.max(0, last - x.page);
+      if (last !== x.page)
+        put({ ...x, page: last, status: last === x.total ? 3 : 1 });
+    }
+    if (cfg.playlist) pauseSongs();
+    if (cfg.room || cfg.mix || cfg.mood || Object.keys(cfg.pins).length)
+      setLayers({});
+    report(ritual);
+    focusOn(null);
+  }
+
   const [target, portal] = useState(null);
   React.useLayoutEffect(() => {
     portal(document.querySelector("dialog"));
@@ -307,10 +345,12 @@ function App() {
   function launch(x, destination) {
     showLab(false);
     show("");
+    startSounds(forBook(journal(), x.id), destination?.page || x.page || 1);
     read(destination ? { ...x, page: destination.page, destination } : x);
   }
   const active = React.useRef(null);
   function remember(page, offset, finished = false) {
+    if (ritual) ritual.seen.add(page);
     const original = active.current || reading;
     const moveOnly =
       active.current && active.current.page === page && !finished;
@@ -336,8 +376,14 @@ function App() {
     }
   }
   function leave() {
+    if (!ritual) {
+      const cfg = forBook(journal(), reading.id);
+      if (cfg.room || cfg.mood || cfg.mix || Object.keys(cfg.pins).length)
+        setLayers({});
+    }
+    endRitual();
     const latest = active.current;
-    if (latest && !latest.warned)
+    if (!ritual && latest && !latest.warned)
       toast(
         latest.status === 3 && reading.status !== 3
           ? "Book finished!"
@@ -445,6 +491,10 @@ function App() {
   function act(action, skill) {
     dismiss();
     const x = current || books[0];
+    if (action === "world") {
+      setup(x, skill);
+      return;
+    }
     if (action === "review") {
       nav(2);
       const saved = (journal().work || []).filter(
@@ -719,6 +769,10 @@ function App() {
                 </div>
               </article>
             )}
+            <Door
+              book={current || books[0]}
+              open={() => setup(current || books[0])}
+            />
             <Rhythm run={progress.reading.current} open={() => show("goals")} />
             <Journey
               key={revision}
@@ -879,6 +933,31 @@ function App() {
         )}
       </main>
       <Music />
+      {picker && (
+        <Studio
+          books={books}
+          initial={picker}
+          inReader={!!reading}
+          page={picker.page}
+          session={ritual}
+          progress={progress}
+          close={() => configure(null)}
+          apply={applyWorld}
+        />
+      )}
+      {ritual && !ritual.book.fileId && (
+        <PaperSession session={ritual} close={endRitual} />
+      )}
+      {recap && (
+        <Recap
+          session={recap}
+          progress={progress}
+          close={() => {
+            report(null);
+            nav(0);
+          }}
+        />
+      )}
       <Toasts target={target} />
       <Celebrations key={revision} />
       {lab && (
@@ -887,6 +966,9 @@ function App() {
       {reading && (
         <Reader
           book={reading}
+          session={ritual}
+          choosing={!!picker}
+          setup={(page, tab) => setup(reading, undefined, page, tab)}
           onPosition={remember}
           close={leave}
           edit={() => {
@@ -1223,6 +1305,7 @@ function App() {
               {b.shelves && <p>{shelves(b).join(" · ")}</p>}
               {b.review && <blockquote>{b.review}</blockquote>}
               {b.sample && <p>Sample book</p>}
+              <Door book={b} open={() => setup(b)} />
               {b.fileId && (
                 <div className="filebox">
                   <small>
@@ -1414,7 +1497,7 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <b>Folio · 2.8</b>
+              <b>Folio · 3.5</b>
               <button disabled={locked} onClick={() => show("goals")}>
                 Reading goals
               </button>
@@ -1513,6 +1596,9 @@ function App() {
                               ...d.journal,
                               growth: d.journal.growth,
                               look: d.journal.look,
+                              environments: d.journal.environments,
+                              mixtures: d.journal.mixtures,
+                              fadeSeconds: d.journal.fadeSeconds,
                               work: d.journal.work || [],
                             });
                           nav(0);

@@ -35,6 +35,8 @@ export function enter(node, from = {}) {
       opacity: 1,
       x: 0,
       y: 0,
+      scale: 1,
+      rotationY: 0,
       duration: 0.24,
       overwrite: true,
       ease: "power2.out",

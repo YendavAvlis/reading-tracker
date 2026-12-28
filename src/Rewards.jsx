@@ -1,3 +1,4 @@
+import { Landscape } from "./Scenery";
 import React, { useId, useState } from "react";
 import {
   Award,
@@ -281,6 +282,25 @@ export function Rewards({ p, act }) {
         Achievements unlock these automatically. Try a new look, sound or
         writing prompt. Your XP stays yours.
       </small>
+      <details className="worldPrizes">
+        <summary>
+          Reward environments · {p.worlds.filter((r) => r.date).length} / 6
+        </summary>
+        {p.worlds.map((r) => (
+          <button key={r.id} onClick={() => act("world", r.id)}>
+            <Landscape room={r} />
+            <span>
+              <b>{r.name}</b>
+              <small>
+                {r.date
+                  ? "Unlocked · " + short(r.date)
+                  : r.task + " · " + r.amount + " / " + r.goal}
+              </small>
+            </span>
+            {r.date ? <Check /> : <Lock />}
+          </button>
+        ))}
+      </details>
       <div className="pickRewards">
         <select
           aria-label="Reward type"

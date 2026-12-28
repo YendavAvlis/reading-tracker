@@ -1,3 +1,4 @@
+import { senses, questions } from "./worlds.mjs";
 import { FromStudy } from "./Craft";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -476,6 +477,54 @@ function Editor({ initial, back, done }) {
           />
         </label>
       ))}
+      {study && (
+        <details className="sensory">
+          <summary>Immersion lab</summary>
+          <small>
+            Choose the senses this passage engages, then explore how the author
+            uses them.
+          </small>
+          <div className="senseChips">
+            {senses.map((s) => {
+              const selected = m.senses?.includes(s) || false;
+              return (
+                <button
+                  type="button"
+                  key={s}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    update({
+                      senses: selected
+                        ? m.senses.filter((x) => x !== s)
+                        : [...(m.senses || []), s],
+                    })
+                  }
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+          {questions.map((q, i) => (
+            <label key={q}>
+              {q}
+              <textarea
+                rows={2}
+                maxLength={3000}
+                value={m.responses?.[i] || ""}
+                onChange={(e) => {
+                  const responses = m.responses?.slice() || Array(5).fill("");
+                  responses[i] = e.target.value;
+                  update({ responses });
+                }}
+              />
+            </label>
+          ))}
+          <small>
+            Save your study, then open it in Saved to write a 200-word scene.
+          </small>
+        </details>
+      )}
       {error && <small>{error}</small>}
       <button className="primary">
         {word
@@ -512,6 +561,7 @@ export function Lab({
   study,
   onClose,
   launch,
+  technique,
 }) {
   const { marks } = useJournal();
   const dialog = useRef(),
@@ -523,7 +573,7 @@ export function Lab({
     kind,
     page,
     offset,
-    color: 0,
+    color: Math.max(0, techniques.indexOf(technique)),
     text: "",
     observation: "",
     analysis: "",
@@ -555,7 +605,15 @@ export function Lab({
       (filter === "All" ||
         filter === m.kind ||
         (m.kind === "Study" && filter === techniques[m.color])) &&
-      [get(m.book).title, m.text, m.observation, m.analysis, m.application]
+      [
+        get(m.book).title,
+        m.text,
+        m.observation,
+        m.analysis,
+        m.application,
+        ...(m.senses || []),
+        ...(m.responses || []),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -678,6 +736,15 @@ export function Lab({
                             </strong>
                           )}
                           {t}
+                        </p>
+                      ),
+                  )}
+                  {!!m.senses?.length && <small>{m.senses.join(" · ")}</small>}
+                  {m.responses?.map(
+                    (t, i) =>
+                      t && (
+                        <p key={i}>
+                          <strong>{questions[i]}</strong> {t}
                         </p>
                       ),
                   )}

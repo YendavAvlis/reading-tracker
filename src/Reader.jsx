@@ -1,3 +1,9 @@
+import { Orbit } from "lucide-react";
+import { palette, roomFor, forBook, moodAt, lightingAt } from "./worlds.mjs";
+import { Landscape, Weather } from "./Scenery";
+import { TimerStrip, useAwake } from "./Worlds";
+import { startSounds } from "./Music";
+import { pageRustle } from "./sound";
 import { preferences, available } from "./journeyPlus.mjs";
 import { useJournal } from "./journal";
 import { updateLook } from "./Celebrate";
@@ -39,7 +45,15 @@ import {
 } from "lucide-react";
 import { loadFile, openBook, issue, unit } from "./books";
 import "./reader.css";
-export default function Reader({ book, onPosition, close, edit }) {
+export default function Reader({
+  book,
+  onPosition,
+  close,
+  edit,
+  session,
+  choosing,
+  setup,
+}) {
   const [doc, setDoc] = useState(null),
     [error, fail] = useState(""),
     [page, turn] = useState(book.page || 1),
@@ -51,6 +65,15 @@ export default function Reader({ book, onPosition, close, edit }) {
     [busy, loading] = useState(true);
   const extra = useJournal(),
     look = preferences(extra);
+  const cfg = forBook(extra, book.id),
+    mood = moodAt(cfg, page),
+    scene = !!cfg.room || !!mood;
+  const simple = cfg.mode === "Reduced motion" || look.reduced;
+  const dark = ["Night", "Dark"].includes(
+    lightingAt(cfg.light, new Date().getHours()),
+  );
+  const [pulse, refresh] = useState(0);
+  useAwake(cfg.wake);
   const prefs = {
     ...basePrefs,
     auto: look.theme ? false : basePrefs.auto,
@@ -93,6 +116,12 @@ export default function Reader({ book, onPosition, close, edit }) {
   }
 
   const musicOpen = useMusicOpen();
+  const pinned = useRef(page);
+  useEffect(() => {
+    if (pinned.current !== page && (cfg.pins[page] || cfg.pins[pinned.current]))
+      startSounds(cfg, page, false, true);
+    pinned.current = page;
+  }, [page]);
 
   function change(patch) {
     const next = { ...basePrefs, ...patch },
@@ -136,14 +165,55 @@ export default function Reader({ book, onPosition, close, edit }) {
     dialog = useRef(),
     position = useRef(book.offset || 0);
   const study = useStudy({ book, page, busy, paper, area, zoom, width, jump });
-  useReadingClock(
-    !study.tool && !musicOpen && !!doc && !busy && !error && !panel,
-  );
+  useEffect(() => {
+    if (
+      !session ||
+      focus ||
+      !cfg.autoHide ||
+      choosing ||
+      busy ||
+      study.tool ||
+      study.pick ||
+      panel ||
+      musicOpen ||
+      error
+    )
+      return;
+    const wait = setTimeout(() => {
+      if (
+        !window.getSelection()?.toString() &&
+        !dialog.current?.querySelector("input:focus")
+      )
+        hide(true);
+    }, 4500);
+    return () => clearTimeout(wait);
+  }, [
+    session,
+    focus,
+    cfg.autoHide,
+    choosing,
+    busy,
+    study.tool,
+    study.pick,
+    panel,
+    musicOpen,
+    pulse,
+    error,
+  ]);
+  const timing =
+    !choosing &&
+    !study.tool &&
+    !musicOpen &&
+    !!doc &&
+    !busy &&
+    !error &&
+    !panel;
+  useReadingClock(timing);
   const first = useRef(book.destination);
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
-    enter(el);
+    if (!simple) enter(el, { y: 14, scale: 0.982, rotationY: -5 });
     document.body.style.overflow = "hidden";
     let stale = false,
       opened;
@@ -211,7 +281,13 @@ export default function Reader({ book, onPosition, close, edit }) {
           out.replaceChildren(doc.chapter(page));
         }
         if (dir.current) {
-          enter(out, { x: dir.current * 14, y: 0 });
+          if (!simple && !document.documentElement.classList.contains("quiet"))
+            enter(
+              out,
+              doc.pdf
+                ? { x: dir.current * 24, y: 0, rotationY: dir.current * 4 }
+                : { y: 18, x: 0 },
+            );
           dir.current = 0;
         }
         frame.scrollLeft = 0;
@@ -256,6 +332,7 @@ export default function Reader({ book, onPosition, close, edit }) {
   );
   function jump(p) {
     if (p !== page) {
+      if (cfg.turn) pageRustle();
       dir.current = Math.sign(p - page);
       position.current = 0;
       advance(0);
@@ -274,7 +351,18 @@ export default function Reader({ book, onPosition, close, edit }) {
     <dialog
       ref={dialog}
       aria-label="Book reader"
-      className={"reader view-" + theme + (focus ? " focused" : "")}
+      data-effect={mood?.effect || roomFor(cfg.room)?.effect}
+      data-scene={scene ? (dark ? "dark" : "light") : undefined}
+      data-mode={cfg.mode}
+      style={palette(cfg, page, hour)}
+      onPointerDown={() => {
+        if (session && !focus) refresh((i) => i + 1);
+      }}
+      className={
+        "reader view-" +
+        (scene ? (dark ? "night" : "paper") : theme) +
+        (focus ? " focused" : "")
+      }
       onCancel={(e) => {
         if (panel || focus) {
           e.preventDefault();
@@ -284,10 +372,20 @@ export default function Reader({ book, onPosition, close, edit }) {
       }}
     >
       <div className="row readerTop">
+        {!!cfg.room && <Landscape room={roomFor(cfg.room)} />}
         <button onClick={close} aria-label="Close reader">
           <X />
         </button>
         <strong>{book.title}</strong>
+        <button
+          aria-label="Reading atmosphere"
+          onClick={() => {
+            settings(false);
+            setup(page);
+          }}
+        >
+          <Orbit />
+        </button>
         <MusicButton book={book} />
         <button
           aria-label="Reading appearance"
@@ -323,46 +421,64 @@ export default function Reader({ book, onPosition, close, edit }) {
             <b>Reading appearance</b>
             <button onClick={() => settings(false)}>Done</button>
           </div>
-          <div className="themes">
-            {themes.concat(available(extra.growth, "theme")).map((t) => (
-              <button
-                key={t}
-                aria-pressed={!prefs.auto && prefs.theme === t}
-                onClick={() => change({ theme: t, auto: false })}
-              >
-                <span aria-hidden="true" className={"view-" + t.toLowerCase()}>
-                  Aa
-                </span>
-                {t}
-              </button>
-            ))}
-          </div>
-          <div className="options">
+          {scene && (
             <button
-              aria-pressed={prefs.auto}
-              onClick={() => change({ auto: !prefs.auto })}
+              className="activeRoom"
+              onClick={() => {
+                settings(false);
+                setup(page);
+              }}
             >
-              Auto · Paper by day, Night from 19:00
+              {roomFor(cfg.room)?.name || mood?.name} · Change atmosphere
             </button>
-          </div>
-          <small>Animated background</small>
-          <div className="options">
-            {[
-              "Still",
-              "Aurora",
-              "Embers",
-              "Rain",
-              ...available(extra.growth, "motion"),
-            ].map((t) => (
-              <button
-                key={t}
-                aria-pressed={prefs.motion === t}
-                onClick={() => change({ motion: t })}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          )}
+          {!scene && (
+            <>
+              <div className="themes">
+                {themes.concat(available(extra.growth, "theme")).map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={!prefs.auto && prefs.theme === t}
+                    onClick={() => change({ theme: t, auto: false })}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={"view-" + t.toLowerCase()}
+                    >
+                      Aa
+                    </span>
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <div className="options">
+                <button
+                  aria-pressed={prefs.auto}
+                  onClick={() => change({ auto: !prefs.auto })}
+                >
+                  Auto · Paper by day, Night from 19:00
+                </button>
+              </div>
+              <small>Animated background</small>
+              <div className="options">
+                {[
+                  "Still",
+                  "Aurora",
+                  "Embers",
+                  "Rain",
+                  ...available(extra.growth, "motion"),
+                ].map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={prefs.motion === t}
+                    onClick={() => change({ motion: t })}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="row zoom">
             <button
               aria-label="Smaller"
@@ -440,7 +556,7 @@ export default function Reader({ book, onPosition, close, edit }) {
       )}
       <div
         className="scroll"
-        data-motion={prefs.motion}
+        data-motion={scene ? "Still" : prefs.motion}
         ref={area}
         onTouchStart={swipeStart}
         onTouchEnd={swipeEnd}
@@ -465,6 +581,37 @@ export default function Reader({ book, onPosition, close, edit }) {
           }}
         />
       </div>
+      {scene && <Weather cfg={cfg} page={page} quiet={look.reduced} />}
+      {!!cfg.ruler && (
+        <div
+          aria-hidden="true"
+          className="lineGuide"
+          style={{ top: cfg.ruler + "%" }}
+        />
+      )}
+      {session && (
+        <div className="sessionBar">
+          <TimerStrip enabled={timing} session={session} close={close} />
+          <span>
+            {session.cfg.technique || session.cfg.objective || "Focus"}
+          </span>
+          <button
+            aria-label="Quick note"
+            onClick={() => {
+              settings(false);
+              study.open("Study");
+            }}
+            disabled={busy || !!error}
+          >
+            <PenLine />
+          </button>
+          {focus && (
+            <button aria-label="Show controls" onClick={() => hide(false)}>
+              <Minimize2 />
+            </button>
+          )}
+        </div>
+      )}
       {study.pick && !study.tool && (
         <button
           className="primary capture"
@@ -482,10 +629,11 @@ export default function Reader({ book, onPosition, close, edit }) {
           offset={position.current}
           doc={doc}
           study={study}
+          technique={session?.cfg.technique}
           onClose={study.close}
         />
       )}
-      {focus && (
+      {focus && !session && (
         <button
           className="unfocus"
           aria-label="Show controls"

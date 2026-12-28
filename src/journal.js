@@ -1,3 +1,4 @@
+import { validEnvironment } from "./worlds.mjs";
 import { validLook } from "./journeyPlus.mjs";
 import { validGrowth } from "./progress.mjs";
 import { validWork } from "./craft.mjs";
@@ -21,6 +22,9 @@ export const techniques = [
   "Action & combat",
   "Foreshadowing",
   "Science & magic",
+  "Pacing",
+  "Description",
+  "Voice",
 ];
 export const colors = [
   "#f5cc43",
@@ -29,6 +33,9 @@ export const colors = [
   "#f48579",
   "#b997ef",
   "#ffa563",
+  "#65cbd2",
+  "#deb48e",
+  "#ee8eb0",
 ];
 export const kinds = ["Study", "Bookmark", "Word"];
 export function validExtra(x) {
@@ -38,6 +45,7 @@ export function validExtra(x) {
     (x.growth === undefined || validGrowth(x.growth)) &&
     (x.work === undefined || validWork(x.work)) &&
     Array.isArray(x.marks) &&
+    validEnvironment(x) &&
     x.marks.every(
       (m) =>
         m &&
