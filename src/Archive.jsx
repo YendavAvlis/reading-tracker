@@ -53,7 +53,7 @@ async function exportAll(data, progress) {
   for (const { blob, ...t } of tracks)
     music.push({ ...t, blob: await add(blob) });
   const manifest = {
-    format: "Folio/2.5",
+    format: "Folio/2.8",
     files,
     books,
     music,
@@ -100,7 +100,9 @@ async function restore(file, data, valid, progress) {
       await (await read("folio.json", "application/json")).text(),
     );
     if (
-      !["Folio/1.9", "Folio/2.0", "Folio/2.5"].includes(d.format) ||
+      !["Folio/1.9", "Folio/2.0", "Folio/2.5", "Folio/2.8"].includes(
+        d.format,
+      ) ||
       !validRhythm(d.rhythm) ||
       !validExtra(d.journal) ||
       !Array.isArray(d.files) ||

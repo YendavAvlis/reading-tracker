@@ -1,3 +1,5 @@
+import { Celebrations, FeedbackSettings } from "./Celebrate";
+import { preferences } from "./journeyPlus.mjs";
 import { Music, MusicButton } from "./Music";
 import {
   useEntrance,
@@ -47,6 +49,7 @@ import { day } from "./Rhythm";
 import { blankWork, prompts } from "./craft.mjs";
 import { Details, coverOf, shelves } from "./Library";
 
+import "./experience.css";
 const key = "folio-v1:" + new URL(".", location.href).pathname;
 const genres = ["Fantasy", "Science fiction", "Science fantasy", "Other"];
 const tabs = ["All books", "Reading", "Wishlist", "Finished"];
@@ -213,7 +216,9 @@ function App() {
   const [collection, pickShelf] = useState(""),
     [lab, showLab] = useState(false),
     [locked, lock] = useState(false);
-  const { marks } = useJournal();
+  const extra = useJournal(),
+    { marks } = extra,
+    look = preferences(extra);
   const [data, update] = useState(start),
     { books, notes } = data,
     [screen, go] = useState(0),
@@ -241,7 +246,8 @@ function App() {
     return () =>
       navigator.serviceWorker.removeEventListener("controllerchange", refresh);
   }, []);
-  const progress = useProgress(books, notes);
+  const [revision, restored] = useState(0);
+  const progress = useProgress(books, notes, revision);
   const [starter, begin] = useState(null);
   const [pending, attach] = useState(null),
     [importing, working] = useState(false),
@@ -439,6 +445,27 @@ function App() {
   function act(action, skill) {
     dismiss();
     const x = current || books[0];
+    if (action === "review") {
+      nav(2);
+      const saved = (journal().work || []).filter(
+        (w) => w.kind === "Exercise" && w.body.trim(),
+      );
+      const date = (w) =>
+        progress.growth.awards["exercise:e" + w.id]?.[0] || "";
+      saved.sort(
+        (a, b) => date(a).localeCompare(date(b)) || a.updated - b.updated,
+      );
+      if (saved.length) begin(saved[0]);
+      return;
+    }
+    if (action === "card") {
+      const item = blankWork("Exercise");
+      item.title = skill.name;
+      item.prompt = skill.prompt;
+      nav(2);
+      begin(item);
+      return;
+    }
     if (action === "read") {
       if (x?.fileId) launch(x);
       else show("goals");
@@ -693,7 +720,12 @@ function App() {
               </article>
             )}
             <Rhythm run={progress.reading.current} open={() => show("goals")} />
-            <Journey p={progress} open={() => show("journey")} />
+            <Journey
+              key={revision}
+              current={current}
+              p={progress}
+              open={() => show("journey")}
+            />
             <div className="row heading">
               <h2>My bookshelf</h2>
               {search}
@@ -739,7 +771,7 @@ function App() {
                 <button onClick={clean}>Remove samples</button>
               </div>
             )}
-            <div className="shelf">
+            <div className="shelf" data-shelf={look.shelf}>
               {shelf.map((x) => (
                 <button
                   className="tile"
@@ -848,6 +880,7 @@ function App() {
       </main>
       <Music />
       <Toasts target={target} />
+      <Celebrations key={revision} />
       {lab && (
         <Lab books={books} launch={launch} onClose={() => showLab(false)} />
       )}
@@ -882,7 +915,9 @@ function App() {
             }[modal]
           }
         >
-          {modal === "journey" && <Journey p={progress} act={act} />}
+          {modal === "journey" && (
+            <Journey current={current} p={progress} act={act} />
+          )}
           {modal === "word" && (
             <form
               onSubmit={(e) => {
@@ -1379,7 +1414,7 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <b>Folio · 2.5</b>
+              <b>Folio · 2.8</b>
               <button disabled={locked} onClick={() => show("goals")}>
                 Reading goals
               </button>
@@ -1387,6 +1422,12 @@ function App() {
                 {offline ? "Ready for offline use" : "Offline cache not ready"}
               </b>
               <Install />
+              {!locked && (
+                <details className="guildDetails">
+                  <summary>Tips and celebrations</summary>
+                  <FeedbackSettings />
+                </details>
+              )}
               <Archive data={data} valid={valid} lock={lock} />
               {!locked && (
                 <>
@@ -1465,11 +1506,13 @@ function App() {
                           ) &&
                           save({ books: d.books, notes: d.notes })
                         ) {
+                          restored((n) => n + 1);
                           if (d.rhythm) storeRhythm(d.rhythm);
                           if (d.journal)
                             patch({
                               ...d.journal,
                               growth: d.journal.growth,
+                              look: d.journal.look,
                               work: d.journal.work || [],
                             });
                           nav(0);

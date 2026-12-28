@@ -30,7 +30,7 @@ export function rankAt(xp) {
 export const stages = ["Discover", "Understand", "Practise", "Apply", "Refine"];
 export const levels = ["Light", "Balanced", "Dedicated", "Author"];
 export const minutes = [10, 25, 45, 60];
-const prices = {
+export const prices = {
   note: 10,
   study: 5,
   analyse: 20,
@@ -94,6 +94,7 @@ export function validGrowth(g) {
         s.length <= 6 &&
         s.every((x) => number(x) && x < 7),
     ) &&
+    (g.bonusDays === undefined || map(g.bonusDays, validDate)) &&
     map(g.focus, (s, d) => validDate(d) && categories.includes(s))
   );
 }
@@ -567,7 +568,10 @@ export function reconcile({
       ":" +
       (group === tasks ? "d" : "w") +
       id;
-    if (amount >= goal) g.bonuses[key] ??= reward;
+    if (amount >= goal && !g.bonuses[key]) {
+      g.bonuses[key] = reward;
+      if (group === weekly) (g.bonusDays ??= {})[key] = today;
+    }
     group.push({
       key,
       title,

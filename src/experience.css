@@ -1,0 +1,693 @@
+/* Journey and the reader share a motion preference. */
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.ring {
+  transition: --turn 0.65s ease-out;
+  animation: fillRing 0.72s ease-out;
+}
+@keyframes fillRing {
+  from {
+    --turn: 0deg;
+  }
+}
+.honor {
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  color: #ffdfc2;
+  overflow-wrap: anywhere;
+}
+.guild .guildNav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 450px) {
+  .guild .guildNav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .guildNav button {
+    flex-direction: row;
+    font-size: 13px;
+  }
+  .guildNav svg {
+    width: 16px;
+  }
+}
+.readingTip {
+  background: #f3ecde;
+  padding: 16px 18px;
+  border-radius: 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.readingTip > span,
+.readingTip button,
+.newGift,
+.lockText,
+.soundReward {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.readingTip > span,
+.prize small,
+.rewardBody small {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.readingTip > span,
+.readingTip button {
+  color: #903f26;
+}
+.readingTip > span svg,
+.newGift svg {
+  width: 15px;
+  height: 15px;
+}
+.readingTip p {
+  font:
+    500 16px/1.55 Lora,
+    serif;
+  margin: 8px 0 0;
+}
+.readingTip button {
+  padding: 5px 0;
+  margin-bottom: -7px;
+}
+.dashboard .guildLine {
+  margin: 8px auto;
+  font-size: 14px;
+}
+.recapArt,
+.prize {
+  background:
+    radial-gradient(ellipse at 95% 120%, #9d5250, transparent 74%),
+    linear-gradient(126deg, #212436, #463755);
+  color: #fff9ef;
+  border-radius: 18px;
+}
+.recapArt {
+  padding: 20px 12px 14px;
+  text-align: center;
+}
+.recapNumbers,
+.summaryTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.recapNumbers strong,
+.summaryTiles b {
+  display: block;
+  font:
+    500 clamp(20px, 5.8vw, 27px)/1.3 Lora,
+    serif;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.recapArt small,
+.summaryTiles small {
+  font-size: 12px;
+}
+.recapArt small {
+  color: #f4dcce;
+}
+.recapNumbers > div + div {
+  border-left: 1px solid #fff2;
+}
+.readingBars {
+  display: flex;
+  margin: 14px 0 8px;
+  align-items: end;
+}
+.readingBars button {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  flex: 1;
+  min-width: 0;
+  height: 97px;
+  padding: 4px 1px;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.readingBars button:disabled {
+  opacity: 0.42;
+}
+.readingBars i {
+  display: block;
+  width: min(100%, 20px);
+  border-radius: 5px;
+  background: linear-gradient(#ffdfa6, #e88b64);
+  transform-origin: bottom;
+  animation: riseBars 0.62s ease-out;
+}
+.monthly button {
+  height: 75px;
+}
+.readingBars button[aria-pressed="true"] {
+  background: #ffffff2d;
+}
+@keyframes riseBars {
+  from {
+    transform: scaleY(0);
+  }
+}
+.summaryTiles {
+  margin: 10px 0 18px;
+  gap: 7px;
+}
+.summaryTiles > div {
+  padding: 12px 3px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.summaryTiles b {
+  font-size: 20px;
+  color: #833f2c;
+}
+.feedbackPrefs {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+}
+.feedbackPrefs > label {
+  font-weight: 500;
+  color: var(--ink);
+  font-size: 15px;
+}
+.feedbackPrefs .fxCheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.feedbackPrefs .fxCheck input {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+}
+.feedbackPrefs small {
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.feedbackPrefs input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+}
+.pickRewards {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 15px 0;
+}
+.pickRewards select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 5px;
+  font-size: 14px;
+}
+.pickRewards button,
+.collectible button,
+.feedbackPrefs button {
+  color: #88371f;
+  background: #f7e8db;
+  padding: 8px;
+  font-size: 13px;
+  gap: 4px;
+}
+.pickRewards button[aria-pressed="true"],
+.collectible.applied button {
+  background: #295e55;
+  color: white;
+}
+.rewardPage .guildLine b {
+  font-size: 13px;
+  color: #6a5554;
+}
+.rewardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(46%, 165px), 1fr));
+  gap: 12px;
+}
+.collectible {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fffefa;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.collectible.applied {
+  border-color: #295e55;
+}
+.rewardBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+}
+.rewardBody strong {
+  font:
+    500 17px/1.3 Lora,
+    serif;
+  margin-bottom: auto;
+  overflow-wrap: anywhere;
+}
+.rewardBody small {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+.rewardBody button {
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+.rewardBody progress {
+  width: 100%;
+  height: 6px;
+}
+.lockText,
+.soundReward {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #625b63;
+  align-items: start;
+}
+.lockText svg {
+  width: 13px;
+  height: 16px;
+}
+.soundReward {
+  align-items: center;
+}
+.cardPrompt {
+  font:
+    500 14px/1.55 Lora,
+    serif;
+  animation: unfold 0.45s ease-out;
+  transform-origin: top;
+}
+.cardPrompt button {
+  font-family: "DM Sans", sans-serif;
+  width: 100%;
+  margin-top: 12px;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(400px) rotateX(-45deg);
+  }
+}
+.folioArt {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.collectible:not(.owned) :is(.folioArt, .rewardSample) {
+  filter: saturate(0.35);
+  opacity: 0.76;
+}
+.rewardSample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 84px;
+  background: radial-gradient(circle at center, #635076, #26243e);
+  color: #ffdb9d;
+  font:
+    500 37px Lora,
+    serif;
+}
+.rewardSample svg {
+  width: 35px;
+  height: 35px;
+  stroke-width: 1.4;
+}
+.sampleWalnut {
+  background: linear-gradient(162deg, #9a6344, #492919);
+}
+.sampleMidnight {
+  background: #17192e;
+}
+.rewardSample i {
+  background: #e4ac65;
+  height: 42px;
+  width: 12px;
+  border-block: 4px double #ffdda1;
+}
+.rewardSample i:nth-child(2) {
+  height: 36px;
+  margin-top: 6px;
+  background: #819a80;
+}
+.rewardSample i:last-child {
+  transform: rotate(-18deg);
+  margin-left: 5px;
+  background: #a34b36;
+}
+.sampleWind,
+.sampleWaves {
+  background: linear-gradient(160deg, #224556, #408d90);
+  color: #edfffb;
+}
+.sampleFern {
+  background: #e2f0e1;
+  color: #285340;
+}
+.sampleLantern {
+  background: #412623;
+  color: #ffe2ad;
+}
+.sampleCosmic {
+  background: radial-gradient(ellipse at bottom, #443c71, #10152b);
+  color: #d6defe;
+}
+@media (max-width: 375px) {
+  .rewardGrid {
+    gap: 8px;
+  }
+  .rewardBody {
+    padding: 10px;
+  }
+  .rewardBody strong {
+    font-size: 16px;
+  }
+  .summaryTiles small {
+    font-size: 11px;
+  }
+}
+.prize {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  margin: auto;
+  max-width: 430px;
+  width: calc(100% - 24px);
+  padding: 17px 8px 17px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1000;
+  box-shadow: 0 12px 32px #21152d4f;
+  pointer-events: none;
+  font-size: 14px;
+}
+.prize button {
+  pointer-events: auto;
+  margin-left: auto;
+}
+.prize small,
+.newGift {
+  color: #ffdb9d;
+}
+.prize strong {
+  display: block;
+  margin: 4px 0;
+  font:
+    500 18px Lora,
+    serif;
+  animation: unfold 0.5s ease-out;
+}
+.prizeIcon {
+  position: relative;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid #ffdc94;
+  width: 44px;
+  height: 44px;
+  color: #ffdc94;
+  display: grid;
+  place-items: center;
+  background: #ffffff11;
+}
+.prizeIcon svg {
+  width: 25px;
+  height: 25px;
+}
+.spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  background: #ffdf9b;
+  opacity: 0;
+}
+.spark:nth-child(even) {
+  border-radius: 50%;
+  background: #fb9f72;
+}
+.newGift {
+  font-size: 13px;
+  margin-top: 6px;
+}
+body:has(dialog[open]) .prize {
+  display: none;
+}
+.shelf[data-shelf="Walnut"],
+.shelf[data-shelf="Midnight"] {
+  padding: clamp(14px, 3vw, 26px);
+  gap: 24px clamp(16px, 3vw, 30px);
+  border-radius: 18px;
+}
+.shelf[data-shelf="Walnut"] {
+  background: linear-gradient(105deg, #f7eada, #f0dac0);
+}
+.shelf[data-shelf="Walnut"] .tile {
+  border-bottom: 6px solid #925839;
+  box-shadow:
+    0 5px 0 -1px #5b3120,
+    0 11px 8px -6px #7f4f3266;
+  border-radius: 4px;
+  padding-bottom: 11px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  align-items: start;
+}
+.shelf[data-shelf="Midnight"] {
+  background: radial-gradient(ellipse at top, #383352, #17192e);
+  color: #fff2df;
+}
+.shelf[data-shelf="Midnight"] small,
+.shelf[data-shelf="Midnight"] .status {
+  color: #efd092 !important;
+}
+.shelf[data-shelf="Midnight"] .cover {
+  outline: 1px solid #e6c79699;
+  outline-offset: 4px;
+}
+.view-fern {
+  --sheet: #eaf2e7;
+  --type: #18372c;
+  --tint: #dde9d9;
+  --edge: #becfb8;
+  --mark: #226344;
+}
+.view-lantern {
+  --sheet: #301e1b;
+  --type: #ffe6c3;
+  --tint: #402a23;
+  --edge: #704536;
+  --mark: #ffb570;
+}
+.view-cosmic {
+  --sheet: #12162c;
+  --type: #e2e8ff;
+  --tint: #202647;
+  --edge: #414977;
+  --mark: #c0b8ff;
+}
+.reader.view-cosmic canvas {
+  filter: invert(0.94) hue-rotate(180deg) sepia(0.14) hue-rotate(180deg);
+}
+.reader.view-lantern canvas {
+  filter: invert(0.91) hue-rotate(180deg) sepia(0.35);
+}
+.reader.view-fern canvas {
+  filter: sepia(0.1) hue-rotate(60deg);
+}
+.reader .themes,
+.reader .options {
+  flex-wrap: wrap;
+}
+.reader .themes button {
+  flex: 1 0 21%;
+  font-size: 13px;
+}
+.reader .options button {
+  flex-basis: auto;
+}
+.reader .scroll[data-motion="Fireflies"]::before,
+.sampleFireflies {
+  background-color: #184038;
+  background-image:
+    radial-gradient(
+      circle at 25% 35%,
+      #ffea70 1px,
+      #fff58066 3px,
+      transparent 11px
+    ),
+    radial-gradient(
+      circle at 65% 77%,
+      #ffdc8f 1px,
+      #f3fabd44 4px,
+      transparent 12px
+    );
+  background-size:
+    89px 123px,
+    137px 109px;
+}
+.reader .scroll[data-motion="Stardust"]::before,
+.sampleStardust {
+  background-color: #161935;
+  background-image:
+    radial-gradient(circle at 32% 27%, #fff 1px, transparent 1.6px),
+    radial-gradient(circle at 60% 64%, #edd0fa 1px, transparent 1.7px),
+    radial-gradient(ellipse at 20% 78%, #8270c0, transparent 65%);
+  background-size:
+    47px 53px,
+    83px 97px,
+    100% 100%;
+}
+.reader
+  .scroll:is([data-motion="Fireflies"], [data-motion="Stardust"])::before {
+  background-color: transparent;
+  animation: floatLights 32s linear infinite alternate;
+  opacity: 0.32;
+}
+@keyframes floatLights {
+  to {
+    background-position:
+      55px -80px,
+      -40px -95px,
+      0 0;
+  }
+}
+.quiet *,
+.quiet *::before,
+.quiet *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.guild .guildNav button {
+  flex-direction: column;
+}
+.guild .recapArt .pickDay {
+  display: block;
+  background: #ffffff14;
+  border: 1px solid #fff4;
+  padding: 8px;
+  font-size: 13px;
+  max-width: 100%;
+  margin: 6px auto 0;
+  color: #ffedd9;
+  min-height: 44px;
+}
+.pickDay option {
+  background: #2b253a;
+}
+.guild .rewardBody small {
+  font-size: 10px;
+}
+.guild .recapArt small,
+.guild .summaryTiles small {
+  font-size: 12px;
+}
+.guild .guildDetails summary,
+.settings .guildDetails summary {
+  padding: 10px 0;
+  min-height: 44px;
+}
+.guild .guildLine button[aria-label$="period"] {
+  padding: 7px;
+}
+.dashboard .guildLine b {
+  text-align: center;
+}
+@media (max-width: 450px) {
+  .guild .guildNav button {
+    flex-direction: row;
+  }
+}
+@media (max-width: 345px) {
+  .guild .summaryTiles small,
+  .guild .recapArt small {
+    font-size: 11px;
+  }
+  .guild .guildNav button {
+    font-size: 12px;
+  }
+}
+
+.recapRings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.recapRings > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.recapRings > div + div {
+  --accent: #307266;
+}
+.recapRings .ring {
+  width: 44px;
+}
+.recapRings .ring b {
+  position: relative;
+  color: var(--accent);
+  font-size: 15px;
+}
+.recapRings .ring:before {
+  background: var(--paper);
+}
+@media (max-width: 360px) {
+  .recapRings > div {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .recapRings .ring {
+    width: 35px;
+  }
+  .recapRings small {
+    font-size: 11px;
+  }
+}
+.collectible:has(.cardPrompt) .rewardBody strong {
+  margin-bottom: 0;
+}
+.rewardGrid:has(.cardPrompt) .collectible:has(.folioArt) {
+  align-self: start;
+}

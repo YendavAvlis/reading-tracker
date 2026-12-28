@@ -1,14 +1,23 @@
-# Folio 2.5
+# Folio 2.8
 
-Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.5 adds reading and writing progression to the Folio 2.0 workspace.
+Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.8 adds unlockable rewards, personalised prompts and reading recaps.
 
 ## Publishing on GitHub Pages
 
 Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 2.5 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio · 2.8 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
 
-## Reading journey in 2.5
+## New in 2.6 through 2.8
+
+Back up your library in Settings before updating. Keep the backup private. This ZIP contains the app and editable React source only.
+
+- **2.6 · Rewards**. Open Reading journey from the rank card on Library, then tap Rewards. Filter the 25 items by type or show just the unlocked ones. Existing achievements count. For example, finishing five personal books labelled Science fiction unlocks Cosmic Observatory. Use the reward here or select Cosmic in Reading appearance. Tap Remove to return to the standard look. Try the new shelves, emblems and titles the same way. Choose a soundscape in Reading music. For one of the eight illustrated cards, tap Reveal prompt and Write a scene. Save your exercise before leaving Practice.
+- **2.7 · Personal tips**. The rank card uses local history to suggest a next step. Recap opens the related activity. An ending may inspire a note, and repeated analyses may lead to a practice scene. Revisit early work opens the oldest available saved exercise by credited date, using last edit time to break ties. Notebook drafts also count toward exercise milestones. The sample books are excluded from finishing tips and book rewards.
+- **2.8 · Recap**. Choose Week or Month and use the arrows to explore previous periods. Tap a bar or choose a date on the monthly chart. Rings count days with at least one reading minute or an increase in written words, out of the days elapsed. Period XP includes dated records, quest bonuses and completed minutes. Undated XP stays in your lifetime total. For weekly bonuses earned before 2.8, Folio uses the Monday of that week because there is no saved award date.
+- **Settings → Tips and celebrations**. Set an optional display name or disable personalised suggestions. Milestones wait until the reader and other dialogs are closed. Sound and vibration start off and depend on device support. Reduce motion disables decorative movement. The app also respects the system motion setting. Soundscapes and personal music have separate controls.
+
+## Reading journey
 
 Tap the rank card under Today’s reading. Your library, practice and reading records from 2.0 count automatically. The new levels have different thresholds, so your level number may change. The upgrade credits existing studies at their previous value or higher. Folio cannot reconstruct records removed before this upgrade. Previously undated achievements show their first recognition date. Reading history comes from recorded minutes and dates. Existing dated exercises use their last saved day for writing history.
 
@@ -42,7 +51,7 @@ In Practice, open Exercises, Compare, Techniques or Manuscript. Quick practice a
 
 ## Backups
 
-Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges and skill history. Folio 1.9 and 2.0 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges, skill history, selected rewards and feedback preferences. Folio 1.9, 2.0 and 2.5 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
 
 Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 

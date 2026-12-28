@@ -565,7 +565,12 @@ export function Craft({ books, notes, children, starter }) {
     [tag, filter] = useState(""),
     [stage, status] = useState(""),
     [current, open] = useState(
-      starter ? { item: starter, editing: true } : null,
+      starter
+        ? {
+            item: starter,
+            editing: starter.kind !== "Exercise" || !work.includes(starter),
+          }
+        : null,
     );
   const Icon = icons[mode],
     kind = types[mode];
@@ -619,7 +624,7 @@ export function Craft({ books, notes, children, starter }) {
     <div className="craft">
       <div className="cw-title">
         <h2>Writing practice</h2>
-        <span>Folio 2.5</span>
+        <span>Folio 2.8</span>
       </div>
       <div className="cw-tabs">
         {tabs.map((t, i) => {

@@ -1,3 +1,6 @@
+import { preferences, available } from "./journeyPlus.mjs";
+import { useJournal } from "./journal";
+import { updateLook } from "./Celebrate";
 import "@fontsource/atkinson-hyperlegible/latin-400.css";
 import "@fontsource/literata/latin-400.css";
 import { useStudy, Lab, selectable } from "./Study";
@@ -40,12 +43,20 @@ export default function Reader({ book, onPosition, close, edit }) {
   const [doc, setDoc] = useState(null),
     [error, fail] = useState(""),
     [page, turn] = useState(book.page || 1),
-    [prefs, setPrefs] = useState(getPrefs),
+    [basePrefs, setPrefs] = useState(getPrefs),
     [panel, settings] = useState(false),
     [focus, hide] = useState(false),
     [width, resize] = useState(window.innerWidth),
     [fraction, advance] = useState(book.offset || 0),
     [busy, loading] = useState(true);
+  const extra = useJournal(),
+    look = preferences(extra);
+  const prefs = {
+    ...basePrefs,
+    auto: look.theme ? false : basePrefs.auto,
+    theme: look.theme || basePrefs.theme,
+    motion: look.motion || basePrefs.motion,
+  };
   const zoom = prefs[book.format];
   const dir = useRef(0),
     appearance = useRef(null);
@@ -84,7 +95,17 @@ export default function Reader({ book, onPosition, close, edit }) {
   const musicOpen = useMusicOpen();
 
   function change(patch) {
-    const next = { ...prefs, ...patch };
+    const next = { ...basePrefs, ...patch },
+      chosen = {};
+    for (const kind of ["theme", "motion"]) {
+      if (patch[kind] || (kind === "theme" && patch.auto)) {
+        chosen[kind] = available(extra.growth, kind).includes(patch[kind])
+          ? patch[kind]
+          : "";
+        if (chosen[kind]) next[kind] = basePrefs[kind];
+      }
+    }
+    if (Object.keys(chosen).length && !updateLook(chosen)) return;
     setPrefs(next);
     try {
       localStorage.setItem(prefKey, JSON.stringify(next));
@@ -303,7 +324,7 @@ export default function Reader({ book, onPosition, close, edit }) {
             <button onClick={() => settings(false)}>Done</button>
           </div>
           <div className="themes">
-            {themes.map((t) => (
+            {themes.concat(available(extra.growth, "theme")).map((t) => (
               <button
                 key={t}
                 aria-pressed={!prefs.auto && prefs.theme === t}
@@ -326,7 +347,13 @@ export default function Reader({ book, onPosition, close, edit }) {
           </div>
           <small>Animated background</small>
           <div className="options">
-            {["Still", "Aurora", "Embers", "Rain"].map((t) => (
+            {[
+              "Still",
+              "Aurora",
+              "Embers",
+              "Rain",
+              ...available(extra.growth, "motion"),
+            ].map((t) => (
               <button
                 key={t}
                 aria-pressed={prefs.motion === t}

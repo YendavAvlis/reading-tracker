@@ -22,7 +22,12 @@ import "./rhythm.css";
 const key = "folio-rhythm:" + new URL(".", location.href).pathname;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 export function enter(node, from = {}) {
-  if (!node || reduced.matches) return;
+  if (
+    !node ||
+    reduced.matches ||
+    document.documentElement.classList.contains("quiet")
+  )
+    return;
   const animation = gsap.fromTo(
     node,
     { opacity: 0, y: 8, ...from },
@@ -155,7 +160,11 @@ function record(seconds, date = day()) {
   const next = Math.min(86400, prev + seconds);
   if (!storeRhythm({ goal, days: { ...days, [date]: next } })) return false;
   if (goal && prev < goal * 60 && next >= goal * 60)
-    toast("Daily goal reached! " + goal + " min.", "win");
+    window.dispatchEvent(
+      new CustomEvent("folio-win", {
+        detail: { goal: "Daily goal reached · " + goal + " min" },
+      }),
+    );
   else if (seconds >= 60) toast("Reading time logged");
   return true;
 }

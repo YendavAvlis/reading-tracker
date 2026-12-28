@@ -1,3 +1,5 @@
+import { available } from "./journeyPlus.mjs";
+import { Waves, Wind } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { CloudRain, Flame, Trees, Library, Timer } from "lucide-react";
 import { journal, useJournal, patch } from "./journal";
@@ -26,6 +28,23 @@ function sound(scene) {
         1 +
         0.35 * Math.sin((t * Math.PI * 2) / 7) +
         0.15 * Math.cos((t * Math.PI * 2) / 14);
+      if (scene === "Waves" || scene === "Wind") {
+        const phase = (t * Math.PI) / 7;
+        const surf = Math.pow(
+          (1 + Math.sin(2 * phase + 0.35 * Math.sin(phase))) / 2,
+          2,
+        );
+        const gust =
+          0.78 +
+          0.28 * Math.sin(phase) +
+          0.18 * Math.sin(phase * 3) +
+          0.09 * Math.cos(phase * 7);
+        data[i] =
+          scene === "Waves"
+            ? low * 0.62 + (0.05 + 0.24 * surf) * mid + noise * 0.025 * surf
+            : gust * (low * 0.94 + mid * 0.035);
+        continue;
+      }
       data[i] =
         scene === "Rain"
           ? mid * 0.22 + noise * 0.046
@@ -35,9 +54,14 @@ function sound(scene) {
               ? low * 0.92
               : low * 0.38;
     }
-    const count = { Rain: 1850, Fireplace: 105, Forest: 16, Library: 10 }[
-      scene
-    ];
+    const count = {
+      Waves: 0,
+      Wind: 0,
+      Rain: 1850,
+      Fireplace: 105,
+      Forest: 16,
+      Library: 10,
+    }[scene];
     for (let j = 0; j < count; j++) {
       const start = Math.floor(Math.random() * data.length),
         dur =
@@ -79,7 +103,7 @@ function sound(scene) {
 }
 let alarm;
 export function Atmosphere({ state, update, pause }) {
-  const { ambience } = useJournal();
+  const { ambience, growth } = useJournal();
   const [time, now] = useState(Date.now());
   const { scene, until } = state;
   useEffect(() => {
@@ -114,6 +138,10 @@ export function Atmosphere({ state, update, pause }) {
           ["Fireplace", Flame],
           ["Forest", Trees],
           ["Library", Library],
+          ...available(growth, "sound").map((k) => [
+            k,
+            k === "Waves" ? Waves : Wind,
+          ]),
         ].map(([name, Icon]) => (
           <button
             key={name}

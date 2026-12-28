@@ -1,3 +1,7 @@
+import { ChartColumn, Gift } from "lucide-react";
+import { Dashboard, Rewards, Profile, emblems } from "./Rewards";
+import { Count } from "./Celebrate";
+import { preferences, encouragement, milestones } from "./journeyPlus.mjs";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   BookOpen,
@@ -74,13 +78,12 @@ const datestr = (d, year = true) =>
   });
 const fmt = (n) => n.toLocaleString("en");
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export function useProgress(books, notes) {
+export function useProgress(books, notes, revision) {
   const { days } = useRhythm(),
     extra = useJournal();
   const [today, set] = useState(day());
-  const prior = useRef(null);
-  const waiting = useRef(null);
-  useEffect(() => () => waiting.current?.(), []);
+  const prior = useRef(null),
+    previousRevision = useRef(revision);
   useEffect(() => {
     const tick = () => set(day()),
       t = setInterval(tick, 20000);
@@ -96,51 +99,19 @@ export function useProgress(books, notes) {
   );
   useEffect(() => {
     if (state.changed && journal() === extra) patch({ growth: state.growth });
-    const prev = prior.current;
+    const prev = previousRevision.current === revision ? prior.current : null;
+    previousRevision.current = revision;
     prior.current = state;
-    if (!prev || state.xp < prev.xp) return;
-    const wins = state.list.filter(
-      (x) => x.date && !prev.growth.unlocked[x.id],
-    );
-    const promotion = state.rank.level > prev.rank.level;
-    const quest = [...state.tasks, ...state.weekly].find(
-      (t) => t.claimed && !prev.growth.bonuses[t.key],
-    );
-    const msg = promotion
-      ? "Level " + state.rank.level + " · " + state.rank.title
-      : wins.length
-        ? "Unlocked · " +
-          wins[0].title +
-          (wins.length > 1 ? " + " + (wins.length - 1) : "")
-        : quest
-          ? state.bonus && !prev.bonus
-            ? "All daily quests complete · +75 XP"
-            : quest.title + " · +" + quest.reward + " XP"
-          : "";
-    if (msg) {
-      waiting.current?.();
-      let observer;
-      function announce() {
-        if (document.querySelector("dialog[open]")) return;
-        observer?.disconnect();
-        toast(msg, "win");
-      }
-      const timer = setTimeout(() => {
-        observer = new MutationObserver(announce);
-        observer.observe(document.body, { childList: true, subtree: true });
-        announce();
-      }, 450);
-      waiting.current = () => {
-        clearTimeout(timer);
-        observer?.disconnect();
-      };
-    }
-  }, [state]);
+    const win = milestones(prev, state);
+    if (win)
+      window.dispatchEvent(new CustomEvent("folio-win", { detail: win }));
+  }, [state, revision]);
   return state;
 }
 function Rank({ p, compact = false }) {
   const { rank: r, xp } = p,
-    Icon = icons[r.index];
+    look = preferences(useJournal()),
+    Icon = emblems[look.emblem] || icons[r.index];
   return (
     <div
       className={"guildRank " + (compact ? "compactRank" : "")}
@@ -152,9 +123,10 @@ function Rank({ p, compact = false }) {
         </span>
         <div className="guildName">
           <small>
-            Level {r.level} · {fmt(xp)} XP
+            Level {r.level} · <Count n={xp} from={compact ? xp : 0} /> XP
           </small>
           <strong>{r.title}</strong>
+          <Profile look={look} />
         </div>
         {compact ? <ChevronRight /> : <Star />}
       </div>
@@ -830,7 +802,13 @@ function Skills({ p, act }) {
     </>
   );
 }
-export function Journey({ p, open, act }) {
+export function Journey({ p, open, act, current }) {
+  const tip = encouragement(
+    p,
+    current,
+    preferences(useJournal()),
+    useRhythm().goal,
+  );
   const [tab, set] = useState(0);
   if (open)
     return (
@@ -841,7 +819,8 @@ export function Journey({ p, open, act }) {
       >
         <Rank p={p} compact />
         <em>
-          {quotes[Math.floor(Date.parse(p.today) / 86400000) % quotes.length]}
+          {tip?.text ||
+            quotes[Math.floor(Date.parse(p.today) / 86400000) % quotes.length]}
         </em>
       </button>
     );
@@ -850,7 +829,9 @@ export function Journey({ p, open, act }) {
       <Rank p={p} />
       <div className="guildNav">
         {[
+          ["Recap", ChartColumn],
           ["Quests", Target],
+          ["Rewards", Gift],
           ["Badges", Trophy],
           ["Streaks", Flame],
           ["Skills", Radar],
@@ -868,15 +849,16 @@ export function Journey({ p, open, act }) {
           </button>
         ))}
       </div>
-      {tab === 0 ? (
-        <Quests p={p} act={act} />
-      ) : tab === 1 ? (
-        <Gallery p={p} />
-      ) : tab === 2 ? (
-        <Streaks p={p} />
-      ) : (
-        <Skills p={p} act={act} />
-      )}
+      {
+        [
+          <Dashboard p={p} tip={tip} act={act} />,
+          <Quests p={p} act={act} />,
+          <Rewards p={p} act={act} />,
+          <Gallery p={p} />,
+          <Streaks p={p} />,
+          <Skills p={p} act={act} />,
+        ][tab]
+      }
     </div>
   );
 }

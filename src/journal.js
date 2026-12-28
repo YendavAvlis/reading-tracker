@@ -1,3 +1,4 @@
+import { validLook } from "./journeyPlus.mjs";
 import { validGrowth } from "./progress.mjs";
 import { validWork } from "./craft.mjs";
 import { useSyncExternalStore } from "react";
@@ -33,6 +34,7 @@ export const kinds = ["Study", "Bookmark", "Word"];
 export function validExtra(x) {
   return (
     x &&
+    (x.look === undefined || validLook(x.look)) &&
     (x.growth === undefined || validGrowth(x.growth)) &&
     (x.work === undefined || validWork(x.work)) &&
     Array.isArray(x.marks) &&
