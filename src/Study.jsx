@@ -1,3 +1,4 @@
+import { FromStudy } from "./Craft";
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -653,6 +654,7 @@ export function Lab({
                         </p>
                       ),
                   )}
+                  {m.kind === "Study" && <FromStudy book={b} mark={m} />}
                   <div className="row">
                     <button
                       onClick={() => {

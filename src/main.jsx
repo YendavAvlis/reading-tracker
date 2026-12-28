@@ -37,6 +37,8 @@ import "@fontsource/lora/latin-500.css";
 import { Cover, Panorama } from "./art";
 import "./style.css";
 import "./extras.css";
+import { Craft } from "./Craft";
+import "./craft.css";
 import { Lab } from "./Study";
 import { Journey } from "./Journey";
 import { Archive } from "./Archive";
@@ -752,40 +754,43 @@ function App() {
           </>
         ) : (
           <>
-            <h2>Writing practice</h2>
-            <p>Choose a technique and try it in a scene of your own.</p>
-            <div className="tabs topics">
-              {tags.map((t) => (
-                <button
-                  key={t}
-                  className={tag === t ? "selected" : ""}
-                  onClick={() => choose(t)}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <article>
-              <Panorama />
-              <div className="hero">
-                <div className="eyebrow">
-                  <Feather />
-                  {tag}
-                </div>
-                <h2>{skills[tag]}</h2>
-                <button
-                  className="paper"
-                  onClick={() => write(current || books[0], null, true)}
-                >
-                  {books.length ? "Write a scene" : "Add a book to begin"}
-                </button>
+            <Craft books={books} notes={notes}>
+              <p>Choose a technique and try it in a scene of your own.</p>
+              <div className="tabs topics">
+                {tags.map((t) => (
+                  <button
+                    key={t}
+                    className={tag === t ? "selected" : ""}
+                    onClick={() => choose(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
-            </article>
-            <h2>Related notes</h2>
-            {noteList(notes.filter((z) => z.tag === tag))}
-            {!notes.some((z) => z.tag === tag) && (
-              <p>Your notes and drafts for this technique will appear here.</p>
-            )}
+              <article>
+                <Panorama />
+                <div className="hero">
+                  <div className="eyebrow">
+                    <Feather />
+                    {tag}
+                  </div>
+                  <h2>{skills[tag]}</h2>
+                  <button
+                    className="paper"
+                    onClick={() => write(current || books[0], null, true)}
+                  >
+                    {books.length ? "Write a scene" : "Add a book to begin"}
+                  </button>
+                </div>
+              </article>
+              <h2>Related notes</h2>
+              {noteList(notes.filter((z) => z.tag === tag))}
+              {!notes.some((z) => z.tag === tag) && (
+                <p>
+                  Your notes and drafts for this technique will appear here.
+                </p>
+              )}
+            </Craft>
           </>
         )}
       </main>
@@ -1243,7 +1248,7 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <b>Folio · 1.9</b>
+              <b>Folio · 2.0</b>
               <button disabled={locked} onClick={() => show("goals")}>
                 Reading goals
               </button>
@@ -1317,6 +1322,11 @@ function App() {
                               " books and " +
                               d.notes.length +
                               " notes? " +
+                              (d.journal
+                                ? "This replaces your writing workspace with " +
+                                  (d.journal.work?.length || 0) +
+                                  " entries. "
+                                : "") +
                               (d.rhythm
                                 ? "This will also replace your goal and reading time. "
                                 : "") +
@@ -1325,7 +1335,8 @@ function App() {
                           save({ books: d.books, notes: d.notes })
                         ) {
                           if (d.rhythm) storeRhythm(d.rhythm);
-                          if (d.journal) patch(d.journal);
+                          if (d.journal)
+                            patch({ ...d.journal, work: d.journal.work || [] });
                           nav(0);
                         }
                       } catch {

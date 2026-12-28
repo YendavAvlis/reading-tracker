@@ -1,12 +1,12 @@
-# Folio 1.9
+# Folio 2.0
 
-Folio is a mobile React reading journal for studying fantasy and science fiction. This release combines 1.4, 1.5, 1.6, 1.8 and 1.9.
+Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.0 adds a writing workspace and builds on Folio 1.9.
 
 ## Publishing on GitHub Pages
 
 Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 1.9 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 2.0 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
 
 ## Reading and writing
 
@@ -19,9 +19,20 @@ Open the same site in the same Chrome profile. Once online, close and reopen the
 - Tap Today’s reading for a daily target and manual logging. The timer counts visible reader time, including idle time. Tap the level card for badges, weekly challenges, monthly and annual targets and the calendar. Only dated completions count toward period targets. Add a finish date in Edit book for older completions.
 - Tap the music note for soundscapes and local audio. Create a playlist and choose songs. Inside a book, select a playlist and tap Use for to associate it. Playback needs a user gesture. The timer stops both soundscapes and music. Device power saving may delay it or interrupt background playback.
 
+## Creative writing in 2.0
+
+In Practice, open Exercises, Compare, Techniques or Manuscript. Quick practice and the original notebook are still available. Save each entry before leaving it. Folio links saved work to its sources. Removing a source makes the passage unavailable in linked exercises, while your own saved writing stays.
+
+- Open a saved study in the reader or Notebook and tap Create exercise. Adapt the prompt, write a scene and add a reflection. Or start from a notebook entry or a blank prompt in Practice.
+- To compare authors, save one passage or notebook note from each of two different authors under the same technique. Add author names in Edit book. Open Compare to select both passages and record the differences.
+- Save the lesson as a reusable technique. Log in manuscript links a technique to your own book, chapter or scene. Mark its progress as Planned, Drafted, Applied or Revised. The applied count includes revisions.
+- Open a saved exercise with scene text to transfer it to Legends of Science Writing Studio 2.1. The transfer includes the exercise title, text, prompt and reflection. It excludes source passages. Transfer is a one-time copy. Later edits are independent. Duplicate transfers of the same exercise are blocked.
+- For direct transfer, open Studio once in the same browser profile on the same origin. Close Studio tabs, then in Folio tap Find Studio on this device. Check the destination, tap Add draft to Studio and open the new draft. The two sites need to share local storage. No Studio update is needed.
+- For separate devices or browser storage, export a fresh Studio 2.1 JSON backup. Choose that backup inside the saved Folio exercise and download the merged copy. Restore the copy in Studio Settings. This replaces the workspace from that backup, so keep the original file and avoid editing Studio between export and restore. Keep both files private.
+
 ## Backups
 
-Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes and studies. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. Folio 1.9 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
 
 Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 

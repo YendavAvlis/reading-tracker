@@ -1,9 +1,11 @@
+import { validWork } from "./craft.mjs";
 import { useSyncExternalStore } from "react";
 import { toast } from "./Rhythm";
 export const scope = new URL(".", location.href).pathname;
 export const extraKey = "folio-journal:" + scope;
 const base = {
   marks: [],
+  work: [],
   lists: [],
   links: {},
   month: 1,
@@ -30,6 +32,7 @@ export const kinds = ["Study", "Bookmark", "Word"];
 export function validExtra(x) {
   return (
     x &&
+    (x.work === undefined || validWork(x.work)) &&
     Array.isArray(x.marks) &&
     x.marks.every(
       (m) =>
