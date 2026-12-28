@@ -1,12 +1,22 @@
-# Folio 2.0
+# Folio 2.5
 
-Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.0 adds a writing workspace and builds on Folio 1.9.
+Folio is a mobile React reading journal for studying fantasy and science fiction. Version 2.5 adds reading and writing progression to the Folio 2.0 workspace.
 
 ## Publishing on GitHub Pages
 
 Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 2.0 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio 2.5 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+
+## Reading journey in 2.5
+
+Tap the rank card under Today’s reading. Your library, practice and reading records from 2.0 count automatically. The new levels have different thresholds, so your level number may change. The upgrade credits existing studies at their previous value or higher. Folio cannot reconstruct records removed before this upgrade. Previously undated achievements show their first recognition date. Reading history comes from recorded minutes and dates. Existing dated exercises use their last saved day for writing history.
+
+- **Ranks and XP** opens the nine-rank ladder. The progress bar shows the next of 50 levels. Reading earns one XP per recorded minute. A vocabulary word or study earns 5, a notebook note 10, an analysis 20, an author comparison 30, a written exercise 50, an application 75 and a finished personal book 150. Include a passage and an explanation for notebook analysis, or fill Analysis on a study. Planned manuscript entries earn application credit once marked Applied or Revised. Each milestone pays once per saved entry. Deleting or editing the entry keeps its earned credit. Re-creating a deleted item creates a new entry.
+- **Quests** offers Light, Balanced, Dedicated and Author. Choose a target independently of the daily reading goal. Tap an unfinished quest to begin. Completing all daily quests adds 75 XP. Each weekly challenge adds 100 XP. Changing intensity keeps earned rewards. Days follow local time and weeks start on Monday.
+- **Badges** includes 86 achievements in five rarity tiers. Search by goal, filter by category, rarity or status and check earned dates.
+- **Streaks** has separate reading and writing histories. Read at least a minute or increase the word count of a saved exercise or notebook draft. Only words above the previous high count are added. Every seven active days earn one automatic freeze per activity, up to two in reserve. Schedule up to six rest days a week starting today. Rest days and freezes can bridge gaps without increasing the active-day count. Weekly consistency measures completed scheduled days through today. Tap a heatmap square to inspect a day.
+- **Skills** shows nine areas of craft. Record a study or note, analyse it, write an exercise, apply the technique and reflect on a revision. Each stage adds two levels. The chart reflects logged practice. Your evaluation of the writing belongs in your revision notes.
 
 ## Reading and writing
 
@@ -32,7 +42,7 @@ In Practice, open Exercises, Compare, Techniques or Manuscript. Quick practice a
 
 ## Backups
 
-Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. Folio 1.9 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges and skill history. Folio 1.9 and 2.0 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
 
 Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 

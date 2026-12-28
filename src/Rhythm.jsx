@@ -232,7 +232,7 @@ function Week({ days }) {
     </div>
   );
 }
-export function Rhythm({ open }) {
+export function Rhythm({ open, run }) {
   const r = useRhythm(),
     { streak, minutes, done, ratio } = summary(r);
   const [, setDate] = useState(day());
@@ -259,14 +259,14 @@ export function Rhythm({ open }) {
       <Week days={r.days} />
       <span className="streak">
         <Flame />
-        <b>{streak}</b>
-        <small>day{streak === 1 ? "" : "s"}</small>
+        <b>{run ?? streak}</b>
+        <small>day{(run ?? streak) === 1 ? "" : "s"}</small>
       </span>
       <ChevronRight />
     </button>
   );
 }
-export function Goals({ close }) {
+export function Goals({ close, run }) {
   const r = useRhythm(),
     { streak, minutes, done, today } = summary(r);
   const [goal, set] = useState(r.goal),
@@ -280,7 +280,7 @@ export function Goals({ close }) {
       <div className="highlight">
         <div className="row">
           <b>
-            <Flame /> {streak} day streak
+            <Flame /> {run ?? streak} day streak
           </b>
           <span>{Math.floor(week / 60)} min in 7 days</span>
         </div>

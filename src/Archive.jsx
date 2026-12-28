@@ -53,7 +53,7 @@ async function exportAll(data, progress) {
   for (const { blob, ...t } of tracks)
     music.push({ ...t, blob: await add(blob) });
   const manifest = {
-    format: "Folio/2.0",
+    format: "Folio/2.5",
     files,
     books,
     music,
@@ -100,7 +100,7 @@ async function restore(file, data, valid, progress) {
       await (await read("folio.json", "application/json")).text(),
     );
     if (
-      !["Folio/1.9", "Folio/2.0"].includes(d.format) ||
+      !["Folio/1.9", "Folio/2.0", "Folio/2.5"].includes(d.format) ||
       !validRhythm(d.rhythm) ||
       !validExtra(d.journal) ||
       !Array.isArray(d.files) ||
@@ -126,7 +126,7 @@ async function restore(file, data, valid, progress) {
     if (!valid(library)) throw Error();
     if (
       !confirm(
-        "Replace this library, saved music and settings with " +
+        "Replace this library, progress, saved music and settings with " +
           d.books.length +
           " books, " +
           d.notes.length +
@@ -238,8 +238,9 @@ export function Archive({ data, valid, lock }) {
   return (
     <>
       <p>
-        Full backups include books, covers, notes, writing, goals, playlists and
-        songs. Store your ZIP privately. It is not encrypted.
+        Full backups include XP, badges, streaks, skills, books, covers, notes,
+        writing, goals, playlists and songs. Store your ZIP privately. It is not
+        encrypted.
       </p>
       <button disabled={!!busy} onClick={() => run()}>
         <Download />

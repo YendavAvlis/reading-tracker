@@ -350,6 +350,33 @@ function Editor({ initial, back, done }) {
   const update = (fields) => write({ ...m, ...fields });
   function commit(remove = false) {
     const rest = marks.filter((x) => x.id !== m.id);
+    if (
+      !remove &&
+      m.kind === "Word" &&
+      (!m.text.trim() ||
+        rest.some(
+          (x) =>
+            x.kind === "Word" &&
+            x.book === m.book &&
+            x.text.trim().toLowerCase() === m.text.trim().toLowerCase(),
+        ))
+    )
+      return fail("Enter a word you haven’t saved for this book.");
+    if (
+      !remove &&
+      m.kind === "Study" &&
+      m.start != null &&
+      rest.some(
+        (x) =>
+          x.kind === "Study" &&
+          x.book === m.book &&
+          x.page === m.page &&
+          x.start === m.start &&
+          x.text === m.text &&
+          x.color === m.color,
+      )
+    )
+      return fail("Already highlighted. Edit the original study in Saved.");
     if (!remove) rest.unshift({ ...m, id: m.id || crypto.randomUUID() });
     if (patch({ marks: rest }))
       done(

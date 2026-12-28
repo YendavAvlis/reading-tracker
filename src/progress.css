@@ -1,0 +1,612 @@
+/* Reading journey */
+.guildPreview,
+.guildRank {
+  background:
+    radial-gradient(ellipse at 90% 120%, #8f4842, transparent 65%),
+    linear-gradient(117deg, #222337, #44344e);
+  color: #fff9ef;
+  width: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  text-align: left;
+  position: relative;
+}
+.guildPreview {
+  display: block;
+  margin: -15px auto 26px;
+  padding: 17px 20px;
+  min-height: 108px;
+}
+.guildPreview:hover {
+  background-color: #302a41;
+}
+.guildRank {
+  padding: 18px;
+}
+.compactRank {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.guildPreview em {
+  font:
+    500 14px/1.5 Lora,
+    serif;
+  display: block;
+  margin-top: 10px;
+  border-top: 1px solid #fff2;
+  padding-top: 10px;
+  color: #f2ddd2;
+}
+.guildLine,
+.guildFooter,
+.questBonus,
+.skillRow,
+.skillList > div,
+.iceBox,
+.tier,
+.tier > span,
+.guildNav,
+.dual,
+.restDays,
+.runStats,
+.guildFilters,
+.heatKey > span:last-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.guildName {
+  flex: 1;
+  min-width: 0;
+}
+.guildName small {
+  font-size: 12px;
+  letter-spacing: 0.055em;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.guildName strong {
+  display: block;
+  font:
+    500 clamp(18px, 5.2vw, 23px)/1.22 Lora,
+    serif;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.guildRank svg {
+  color: var(--gold);
+}
+.guildSeal {
+  width: 47px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: #fff1;
+  box-shadow: inset 0 0 0 4px #251f354a;
+  animation: promote 0.65s ease-out;
+  flex: none;
+}
+.guildSeal svg {
+  width: 25px;
+  height: 25px;
+}
+@keyframes promote {
+  0% {
+    transform: rotate(-55deg) scale(0.65);
+    opacity: 0.2;
+  }
+  55% {
+    transform: rotate(12deg) scale(1.1);
+  }
+}
+.guildTrack,
+.questTrack {
+  display: block;
+  height: 6px;
+  border-radius: 12px;
+  background: #fff3;
+  overflow: hidden;
+  margin: 15px 0 8px;
+}
+.guildTrack i,
+.questTrack i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: inherit;
+  transition: width 0.5s;
+}
+.guildFooter {
+  font-size: 12px;
+  color: #ffedd9;
+  gap: 5px;
+}
+.guildFooter span:last-child {
+  color: var(--gold);
+}
+.guildNav {
+  gap: 4px;
+  background: var(--paper);
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 9px;
+}
+.guildNav button {
+  font-size: 13px;
+  flex: 1;
+  gap: 5px;
+  flex-direction: column;
+  padding: 7px 1px;
+}
+.guildNav [aria-pressed="true"],
+.dual [aria-pressed="true"],
+.restDays [aria-pressed="true"] {
+  background: #f3e2d4;
+  color: #87321c;
+}
+.guild h3 {
+  font:
+    500 21px Lora,
+    serif;
+  letter-spacing: -0.025em;
+  margin: 19px 0 11px;
+}
+.guild p,
+.guild small {
+  line-height: 1.5;
+}
+.guild p {
+  font-size: 15px;
+  margin: 10px 0;
+}
+.guild small {
+  font-size: 13px;
+}
+.guild label select {
+  padding: 9px;
+}
+.guildDetails {
+  padding: 10px 0;
+  font-size: 14px;
+}
+.guildDetails summary {
+  min-height: 27px;
+}
+.tier {
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.tier.here {
+  background: #f7e7da;
+  color: #90321f;
+}
+.tier > span {
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  gap: 2px;
+}
+.guild .quest {
+  width: 100%;
+  background: #fffefa;
+  border: 1px solid #e3dcd2;
+  padding: 13px;
+  margin: 10px 0;
+  border-radius: 14px;
+  text-align: left;
+  gap: 10px;
+  color: #87321c;
+}
+.quest.claimed {
+  opacity: 1;
+  color: #23604f;
+  background: #edf3ed;
+  border-color: #d7e4d9;
+}
+.questIcon {
+  width: 32px;
+  height: 32px;
+  background: #f6eadd;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.claimed .questIcon {
+  background: #d7e7dc;
+}
+.questTitle {
+  flex: 1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.questTitle small {
+  margin-top: 3px;
+}
+.questTrack {
+  margin: 6px 0 0;
+  height: 4px;
+  background: #e7e1d9;
+}
+.questTrack i {
+  background: var(--accent);
+}
+.claimed .questTrack i {
+  background: #41826d;
+}
+.quest > span:nth-child(3) {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.questBonus {
+  padding: 14px 12px;
+  border-radius: 13px;
+  background: #30293e;
+  color: #fff7e8;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.questBonus b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.questBonus b,
+.questBonus svg {
+  color: #ffcb80;
+}
+.guildFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.guildFilters input,
+.guildFilters select {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: #fffefa;
+  font-size: 15px;
+  min-height: 43px;
+}
+.medals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.medal {
+  --color: #305c54;
+  --tint: #e1eee5;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: #f2efe9;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+}
+.medal[data-rarity="Rare"] {
+  --color: #29568e;
+  --tint: #dbeaf7;
+}
+.medal[data-rarity="Epic"] {
+  --color: #684091;
+  --tint: #efe0fa;
+}
+.medal[data-rarity="Legendary"] {
+  --color: #854912;
+  --tint: #ffe2a3;
+}
+.medal[data-rarity="Mythic"] {
+  --color: #912953;
+  --tint: #ffd8df;
+}
+.medal .guildLine {
+  color: var(--color);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  width: 100%;
+}
+.medal .guildLine svg {
+  width: 15px;
+}
+.medallion {
+  width: 51px;
+  height: 51px;
+  display: grid;
+  place-items: center;
+  margin: 13px auto;
+  border-radius: 50%;
+  border: 1px solid #c7c1bc;
+  color: #8c837c;
+  box-shadow: inset 0 0 0 4px #ffffff85;
+}
+.medallion svg {
+  width: 24px;
+  height: 24px;
+}
+.medal.unlocked {
+  background: linear-gradient(150deg, var(--tint), white);
+  border-color: var(--tint);
+}
+.unlocked .medallion {
+  background: var(--tint);
+  color: var(--color);
+  border-color: var(--color);
+  animation: reveal 0.65s ease-out;
+}
+@keyframes reveal {
+  from {
+    transform: perspective(100px) rotateY(-95deg) scale(0.65);
+  }
+  to {
+    transform: perspective(100px) rotateY(0deg);
+  }
+}
+.medal strong {
+  font:
+    500 17px/1.22 Lora,
+    serif;
+  overflow-wrap: anywhere;
+}
+.medal small {
+  margin: 5px 0 10px;
+  line-height: 1.36;
+}
+.guild .medal progress {
+  margin: auto 0 5px;
+  height: 5px;
+}
+.guild .medal progress::-webkit-progress-value {
+  background: var(--color);
+}
+.medal small:last-child {
+  margin-bottom: 0;
+  font-size: 12px;
+  color: var(--color);
+}
+.dual,
+.restDays {
+  border-radius: 14px;
+  background: #efeae3;
+  padding: 4px;
+  gap: 2px;
+  margin: 14px 0;
+}
+.dual button,
+.restDays button {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 2px;
+}
+.runStats {
+  margin-top: 20px;
+}
+.runStats div {
+  text-align: center;
+  flex: 1;
+}
+.runStats strong {
+  font:
+    500 28px Lora,
+    serif;
+  display: block;
+}
+.iceBox {
+  align-items: start;
+  font-size: 14px;
+  background: #e9eff4;
+  color: #274867;
+  border-radius: 14px;
+  padding: 15px;
+  margin-top: 20px;
+}
+.iceBox small {
+  margin-top: 4px;
+  color: #3e5368;
+}
+.heat {
+  display: grid;
+  grid-template-columns: 13px repeat(15, minmax(0, 1fr));
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 3px;
+  margin: 6px auto 10px;
+}
+.heat span {
+  line-height: 1;
+  font-size: 10px;
+  color: #595461;
+}
+.heat button,
+.heatKey i {
+  padding: 0;
+  min-height: 0;
+  border-radius: 3px;
+  aspect-ratio: 1;
+  font-size: 10px;
+  display: grid;
+  place-items: center;
+}
+[data-tone="0"] {
+  background: #e9e5dd;
+}
+[data-tone="1"] {
+  background: #c8dfcc;
+}
+[data-tone="2"] {
+  background: #84bb99;
+}
+[data-tone="3"] {
+  background: #418864;
+}
+[data-tone="4"] {
+  background: #1c5649;
+}
+[data-tone="rest"] {
+  background: #fae5c9;
+}
+[data-tone="ice"] {
+  background: #b7dbf7;
+}
+.heat button[aria-pressed="true"] {
+  outline: 2px solid #a84123;
+  outline-offset: 1px;
+}
+.heatKey {
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.heatKey > span:last-child {
+  gap: 3px;
+}
+.heatKey i {
+  width: 10px;
+}
+.guild .skillPlot {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 390px;
+  margin: 12px auto;
+  scroll-margin-top: 84px;
+  overflow: visible;
+}
+.skillPlot polygon,
+.skillPlot line {
+  stroke-width: 1;
+}
+.skillPlot text {
+  stroke: none;
+}
+.skillList {
+  margin: 15px 0;
+}
+.skillList > div {
+  font-size: 14px;
+  justify-content: start;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.skillList small {
+  margin-left: auto;
+}
+.skillList > div > span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 600;
+  width: 26px;
+  height: 26px;
+  background: #eee9e0;
+}
+.skillList .met > span,
+.steps .filled {
+  color: white;
+  background: #336651;
+}
+.skillList svg {
+  width: 16px;
+}
+.nextStep {
+  border-radius: 17px;
+  padding: 17px;
+  background: #f2e7da;
+}
+.nextStep button {
+  width: 100%;
+}
+.skillRow {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  gap: 9px;
+  padding: 9px 0;
+}
+.skillRow b {
+  min-width: 34px;
+}
+.steps {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.steps i {
+  width: 12px;
+  height: 8px;
+  background: #e7e0d9;
+  border-radius: 2px;
+}
+@media (max-width: 520px) {
+  dialog:has(.guild) {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    max-height: 95dvh;
+    overflow-x: hidden;
+  }
+  dialog:has(.guild) > section {
+    padding: 15px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  .guildPreview {
+    margin-top: -11px;
+    padding: 15px;
+  }
+  .guildRank:not(.compactRank) {
+    padding: 16px;
+  }
+  .guildNav button {
+    font-size: 12px;
+  }
+  .medal {
+    padding: 10px;
+  }
+  .guild .quest {
+    gap: 7px;
+    padding: 12px 9px;
+  }
+}
+@media (max-width: 360px) {
+  .guildFilters input,
+  .guildFilters select {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .guild h3 {
+    font-size: 18px;
+  }
+  .guild .guildLine select {
+    font-size: 14px;
+    padding: 8px 2px;
+  }
+  .guildSeal {
+    width: 40px;
+  }
+  .questIcon {
+    width: 26px;
+    height: 26px;
+  }
+  .questTitle {
+    font-size: 13px;
+  }
+  .guildLine {
+    gap: 6px;
+  }
+  .guild .medal strong {
+    font-size: 15px;
+  }
+}

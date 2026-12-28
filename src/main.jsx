@@ -40,16 +40,19 @@ import "./extras.css";
 import { Craft } from "./Craft";
 import "./craft.css";
 import { Lab } from "./Study";
-import { Journey } from "./Journey";
+import { Journey, useProgress } from "./Journey";
 import { Archive } from "./Archive";
 import { journal, patch, useJournal, validExtra } from "./journal";
 import { day } from "./Rhythm";
+import { blankWork, prompts } from "./craft.mjs";
 import { Details, coverOf, shelves } from "./Library";
 
 const key = "folio-v1:" + new URL(".", location.href).pathname;
 const genres = ["Fantasy", "Science fiction", "Science fantasy", "Other"];
 const tabs = ["All books", "Reading", "Wishlist", "Finished"];
 const skills = {
+  "Action & combat":
+    "Give a character a goal, a physical obstacle and a choice with a cost.",
   Worldbuilding:
     "Show a rule of your world through the price someone pays for breaking it.",
   Dialogue:
@@ -238,6 +241,8 @@ function App() {
     return () =>
       navigator.serviceWorker.removeEventListener("controllerchange", refresh);
   }, []);
+  const progress = useProgress(books, notes);
+  const [starter, begin] = useState(null);
   const [pending, attach] = useState(null),
     [importing, working] = useState(false),
     [problem, warn] = useState("");
@@ -402,6 +407,7 @@ function App() {
     }
   }
   function nav(i) {
+    begin(null);
     go(i);
     pickShelf("");
     filter(0);
@@ -430,7 +436,53 @@ function App() {
     show("book");
   }
   const current = books.find((x) => x.status === 1);
-  function write(x, z, practice = false) {
+  function act(action, skill) {
+    dismiss();
+    const x = current || books[0];
+    if (action === "read") {
+      if (x?.fileId) launch(x);
+      else show("goals");
+      return;
+    }
+    if (action === "word") {
+      if (!x) return edit();
+      book(x);
+      show("word");
+      return;
+    }
+    if (action === "note" || action === "analyse") {
+      if (!x) return edit();
+      write(
+        x,
+        null,
+        false,
+        skill === "Character development" ? "Character" : skill,
+      );
+      return;
+    }
+    const application = action === "apply" || action === "revise";
+    const w =
+      application &&
+      action === "revise" &&
+      (journal().work || []).find(
+        (w) =>
+          w.kind === "Application" &&
+          w.tag === skill &&
+          ["Applied", "Revised"].includes(w.stage),
+      );
+    const item = w
+      ? { ...w }
+      : blankWork(application ? "Application" : "Exercise");
+    if (!w) {
+      item.tag = skill;
+      item.title = skill + (application ? "" : " practice");
+      if (!application) item.prompt = prompts[skill];
+    }
+    if (application) item.stage = action === "revise" ? "Revised" : "Applied";
+    nav(2);
+    begin(item);
+  }
+  function write(x, z, practice = false, initialTag = tags[0]) {
     if (!x && !z) {
       edit();
       return;
@@ -440,7 +492,7 @@ function App() {
         id: "",
         book: x.id,
         loc: x.page ? (x.format === "EPUB" ? "Section " : "p. ") + x.page : "",
-        tag: practice ? tag : tags[0],
+        tag: practice ? tag : initialTag,
         quote: "",
         idea: "",
         draft: "",
@@ -640,8 +692,8 @@ function App() {
                 </div>
               </article>
             )}
-            <Rhythm open={() => show("goals")} />
-            <Journey books={books} notes={notes} open={() => show("journey")} />
+            <Rhythm run={progress.reading.current} open={() => show("goals")} />
+            <Journey p={progress} open={() => show("journey")} />
             <div className="row heading">
               <h2>My bookshelf</h2>
               {search}
@@ -754,7 +806,7 @@ function App() {
           </>
         ) : (
           <>
-            <Craft books={books} notes={notes}>
+            <Craft starter={starter} books={books} notes={notes}>
               <p>Choose a technique and try it in a scene of your own.</p>
               <div className="tabs topics">
                 {tags.map((t) => (
@@ -823,16 +875,91 @@ function App() {
               settings: "Settings",
               goals: "Reading rhythm",
               journey: "Reading journey",
+              word: "Save vocabulary",
               progress: "Update progress",
               note: n.id ? "Edit note" : "Add note",
               practice: "Write a scene",
             }[modal]
           }
         >
-          {modal === "journey" && (
-            <Journey books={books} notes={notes} close={dismiss} />
+          {modal === "journey" && <Journey p={progress} act={act} />}
+          {modal === "word" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.target),
+                  text = f.get("word").trim();
+                if (!text) return toast("Enter a word.", "error");
+                const source = books.find((x) => x.id === f.get("book"));
+                const page = +f.get("page") || source.page || 1;
+                if (page > source.total && source.total)
+                  return toast("Check the page number.", "error");
+                if (
+                  journal().marks.some(
+                    (m) =>
+                      m.kind === "Word" &&
+                      m.book === source.id &&
+                      m.text.trim().toLowerCase() === text.toLowerCase(),
+                  )
+                )
+                  return toast("Already saved for this book.", "error");
+                if (
+                  patch({
+                    marks: [
+                      {
+                        id: crypto.randomUUID(),
+                        kind: "Word",
+                        book: source.id,
+                        page,
+                        offset: 0,
+                        text,
+                        color: 0,
+                        observation: f.get("meaning"),
+                        analysis: "",
+                        application: "",
+                      },
+                      ...journal().marks,
+                    ],
+                  })
+                ) {
+                  dismiss();
+                  toast("Word saved");
+                }
+              }}
+            >
+              <label>
+                Book
+                <select name="book" defaultValue={b.id}>
+                  {books.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Vocabulary word
+                <input required name="word" maxLength={100} />
+              </label>
+              <label>
+                Meaning
+                <textarea name="meaning" placeholder="Use your own words" />
+              </label>
+              <label>
+                Page or section
+                <input
+                  type="number"
+                  min="1"
+                  name="page"
+                  placeholder="Current position"
+                />
+              </label>
+              <button className="primary">Save word</button>
+            </form>
           )}
-          {modal === "goals" && <Goals close={dismiss} />}
+          {modal === "goals" && (
+            <Goals run={progress.reading.current} close={dismiss} />
+          )}
           {modal === "book" && (
             <form
               onSubmit={async (e) => {
@@ -1206,6 +1333,10 @@ function App() {
                 </>
               ) : (
                 <>
+                  <small>
+                    For analysis credit, include both the passage and what makes
+                    it work.
+                  </small>
                   {field(
                     n,
                     note,
@@ -1248,7 +1379,7 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <b>Folio · 2.0</b>
+              <b>Folio · 2.5</b>
               <button disabled={locked} onClick={() => show("goals")}>
                 Reading goals
               </button>
@@ -1336,7 +1467,11 @@ function App() {
                         ) {
                           if (d.rhythm) storeRhythm(d.rhythm);
                           if (d.journal)
-                            patch({ ...d.journal, work: d.journal.work || [] });
+                            patch({
+                              ...d.journal,
+                              growth: d.journal.growth,
+                              work: d.journal.work || [],
+                            });
                           nav(0);
                         }
                       } catch {

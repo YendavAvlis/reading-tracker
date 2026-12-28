@@ -1,0 +1,1 @@
+export{ZipReader,n as getEntryDataDescriptorLength}from"./zip-native-Ce1xCLDq.js";

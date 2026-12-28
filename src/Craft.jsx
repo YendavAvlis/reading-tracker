@@ -557,14 +557,16 @@ export function FromStudy({ book, mark }) {
     </>
   );
 }
-export function Craft({ books, notes, children }) {
+export function Craft({ books, notes, children, starter }) {
   const { marks, work = [] } = useJournal();
   const pool = sources(books, notes, marks, techniques);
-  const [mode, choose] = useState(0),
+  const [mode, choose] = useState(starter?.kind === "Application" ? 3 : 0),
     [search, query] = useState(""),
     [tag, filter] = useState(""),
     [stage, status] = useState(""),
-    [current, open] = useState(null);
+    [current, open] = useState(
+      starter ? { item: starter, editing: true } : null,
+    );
   const Icon = icons[mode],
     kind = types[mode];
   const items = work.filter((w) => w.kind === kind);
@@ -617,7 +619,7 @@ export function Craft({ books, notes, children }) {
     <div className="craft">
       <div className="cw-title">
         <h2>Writing practice</h2>
-        <span>Folio 2.0</span>
+        <span>Folio 2.5</span>
       </div>
       <div className="cw-tabs">
         {tabs.map((t, i) => {
