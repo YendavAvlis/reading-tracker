@@ -1,3 +1,4 @@
+import { FlowOptions, useVoice, flip, anchorAt, seek, pages } from "./Flow";
 import { Orbit } from "lucide-react";
 import { palette, roomFor, forBook, moodAt, lightingAt } from "./worlds.mjs";
 import { Landscape, Weather } from "./Scenery";
@@ -22,6 +23,16 @@ function getPrefs() {
     p = JSON.parse(localStorage.getItem(prefKey)) || {};
   } catch {}
   return {
+    layout: p.layout || "Page",
+    swipe: p.swipe || "Normal",
+    edges: p.edges || "Off",
+    hand: p.hand || "Both",
+    turnStyle: p.turnStyle || "Curl",
+    black: !!p.black,
+    tint: /^#[0-9a-f]{6}$/i.test(p.tint) ? p.tint : "",
+    guide: p.guide ?? null,
+    band: p.band || 34,
+    speed: p.speed || 1,
     auto: !!p.auto,
     margin: [3, 6, 10].includes(p.margin) ? p.margin : 6,
     motion: ["Still", "Aurora", "Embers", "Rain"].includes(p.motion)
@@ -81,8 +92,72 @@ export default function Reader({
     motion: look.motion || basePrefs.motion,
   };
   const zoom = prefs[book.format];
-  const dir = useRef(0),
-    appearance = useRef(null);
+  const horizontal = prefs.layout === "Horizontal" && book.format === "EPUB",
+    continuous = prefs.layout === "Continuous";
+  const [columns, count] = useState(1),
+    [column, setColumn] = useState(0),
+    [rate, setRate] = useState(20),
+    [scroll, setScroll] = useState(false);
+  const [origin, setOrigin] = useState(book.origin),
+    back = useRef(book.origin);
+  const anchor = useRef(book.origin ? null : book.anchor),
+    carried = useRef(null),
+    skipTap = useRef(0);
+  const custom = prefs.black ? "#000000" : prefs.tint;
+  const night =
+    custom &&
+    [0.299, 0.587, 0.114].reduce(
+      (s, w, i) => s + w * parseInt(custom.slice(1 + i * 2, 3 + i * 2), 16),
+      0,
+    ) < 145;
+  const guide = prefs.guide ?? cfg.ruler;
+  function protect() {
+    if (back.current) return;
+    if (pending.current) {
+      pending.current();
+      pending.current = null;
+    }
+    back.current = { page, offset: position.current, anchor: anchor.current };
+    setOrigin(back.current);
+  }
+  function returnTo() {
+    const x = back.current;
+    back.current = null;
+    setOrigin(null);
+    setScroll(false);
+    if (page !== x.page) {
+      jump(x.page);
+      position.current = x.offset;
+      anchor.current = x.anchor;
+    } else {
+      seek(area.current, paper.current, horizontal, x.offset, x.anchor);
+      remember();
+    }
+  }
+  function persist() {
+    pending.current = null;
+    if (!back.current)
+      onPosition(page, position.current, false, anchor.current);
+  }
+  function step(sign) {
+    if (busy || !doc) return;
+    const frame = area.current;
+    if (horizontal && column + sign >= 0 && column + sign < pages(frame)) {
+      flip(frame, sign, simple || prefs.turnStyle === "Still");
+      frame.scrollLeft = (column + sign) * frame.clientWidth;
+      remember();
+      if (cfg.turn) pageRustle();
+      return;
+    }
+    if (page + sign > doc.total || page + sign < 1) {
+      setScroll(false);
+      return;
+    }
+    jump(page + sign);
+    if (sign < 0 && horizontal) position.current = 1;
+  }
+
+  const appearance = useRef(null);
   const [hour, setHour] = useState(new Date().getHours());
   useEffect(() => {
     const t = setInterval(() => setHour(new Date().getHours()), 30000);
@@ -101,7 +176,8 @@ export default function Reader({
       !busy &&
       doc &&
       e.touches.length === 1 &&
-      el.scrollWidth <= el.clientWidth + 1
+      prefs.swipe !== "Off" &&
+      (horizontal || el.scrollWidth <= el.clientWidth + 1)
         ? e.touches[0]
         : null;
   }
@@ -111,8 +187,10 @@ export default function Reader({
     if (!t || window.getSelection()?.toString() || !doc || busy) return;
     const dx = e.changedTouches[0].clientX - t.clientX;
     const dy = e.changedTouches[0].clientY - t.clientY;
-    if (Math.abs(dx) > Math.max(70, Math.abs(dy) * 2))
-      jump(Math.min(doc.total, Math.max(1, page + (dx < 0 ? 1 : -1))));
+    if (Math.abs(dx) > Math.max(70, Math.abs(dy) * 2)) {
+      skipTap.current = Date.now() + 400;
+      step((dx < 0 ? 1 : -1) * (prefs.swipe === "Reverse" ? -1 : 1));
+    }
   }
 
   const musicOpen = useMusicOpen();
@@ -164,7 +242,49 @@ export default function Reader({
     paper = useRef(),
     dialog = useRef(),
     position = useRef(book.offset || 0);
-  const study = useStudy({ book, page, busy, paper, area, zoom, width, jump });
+  const [mounted, rendered] = useState(0);
+  const study = useStudy({
+    book,
+    page,
+    busy,
+    paper,
+    area,
+    zoom,
+    width,
+    jump,
+    protect,
+    horizontal,
+    mounted,
+  });
+  const speech = useVoice(
+    paper,
+    page,
+    busy,
+    prefs.speed,
+    doc,
+    jump,
+    area,
+    mounted,
+  );
+  const flow = useRef(new Map());
+  const maxCol = horizontal && column < columns - 1;
+  function align() {
+    const frame = area.current,
+      root = paper.current;
+    if (!root || !frame || !root.isConnected || +root.dataset.part !== page)
+      return;
+    if (horizontal)
+      frame.style.setProperty(
+        "--margin",
+        Math.round((frame.clientWidth * prefs.margin) / 100) + "px",
+      );
+    seek(frame, root, horizontal, position.current, anchor.current);
+    count(horizontal ? pages(frame) : 1);
+    setColumn(
+      horizontal ? Math.round(frame.scrollLeft / frame.clientWidth) : 0,
+    );
+  }
+
   useEffect(() => {
     if (
       !session ||
@@ -213,7 +333,8 @@ export default function Reader({
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
-    if (!simple) enter(el, { y: 14, scale: 0.982, rotationY: -5 });
+    if (!simple && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
     document.body.style.overflow = "hidden";
     let stale = false,
       opened;
@@ -241,60 +362,132 @@ export default function Reader({
     };
   }, []);
   useEffect(() => {
+    if (!scroll || !timing || (focus && panel)) return;
+    const frame = area.current;
+    let remaining = 0;
+    const id = setInterval(() => {
+      if (document.hidden || getSelection()?.toString()) return;
+      if (horizontal) {
+        remaining += 0.05;
+        if (remaining >= rate) {
+          remaining = 0;
+          step(1);
+        }
+      } else {
+        remaining += rate / 20;
+        if (remaining >= 1) {
+          const before = frame.scrollTop;
+          frame.scrollTop += Math.floor(remaining);
+          remaining %= 1;
+          if (
+            frame.scrollTop === before &&
+            before >= frame.scrollHeight - frame.clientHeight - 1
+          )
+            step(1);
+        }
+      }
+    }, 50);
+    return () => clearInterval(id);
+  }, [scroll, timing, rate, horizontal, page, column, focus, origin]);
+  useEffect(() => {
     if (!doc) return;
+    const frame = area.current;
     let stale = false,
       task;
-    const frame = area.current,
-      out = paper.current;
-    loading(true);
+    const signature = [width, zoom, prefs.layout].join();
+    if (flow.current.signature !== signature) {
+      flow.current = new Map();
+      flow.current.signature = signature;
+    }
+    const cache = flow.current;
+    async function render(n) {
+      if (cache.has(n)) return cache.get(n);
+      const out = document.createElement("div");
+      out.className = book.format;
+      out.dataset.part = n;
+      if (doc.pdf) {
+        const p = await doc.pdf.getPage(n);
+        if (stale) return;
+        const canvas = document.createElement("canvas"),
+          base = p.getViewport({ scale: 1 });
+        const w = Math.min(920, frame.clientWidth - 16) * zoom;
+        const factor = Math.min(
+          (w / base.width) * Math.max(2, devicePixelRatio),
+          Math.sqrt(
+            (continuous ? 4500000 : 10000000) / (base.width * base.height),
+          ),
+        );
+        const viewport = p.getViewport({ scale: factor });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.width = w + "px";
+        task = p.render({
+          canvas,
+          canvasContext: canvas.getContext("2d"),
+          viewport,
+        });
+        await task.promise;
+        if (stale) return;
+        out.append(await selectable(doc, p, canvas, w).catch(() => canvas));
+      } else {
+        out.style.fontSize = zoom * 1.16 + "rem";
+        out.append(doc.chapter(n));
+        await Promise.allSettled(
+          [...out.querySelectorAll("img")].map((img) => img.decode()),
+        );
+      }
+      if (!stale) cache.set(n, out);
+      return out;
+    }
     fail("");
+    if (!cache.has(page)) loading(true);
     (async () => {
       try {
-        if (doc.pdf) {
-          const p = await doc.pdf.getPage(page);
-          if (stale) return;
-          const canvas = document.createElement("canvas");
-          const base = p.getViewport({ scale: 1 });
-          const width = Math.min(920, frame.clientWidth - 16) * zoom;
-          const factor = Math.min(
-            (width / base.width) * Math.max(2, devicePixelRatio),
-            Math.sqrt(10000000 / (base.width * base.height)),
+        const root = await render(page);
+        if (stale) return;
+        const range = continuous
+          ? [page - 1, page, page + 1].filter((n) => n > 0 && n <= doc.total)
+          : [page];
+        for (const n of cache.keys()) if (!range.includes(n)) cache.delete(n);
+        function mount() {
+          const carry = carried.current;
+
+          frame.replaceChildren(
+            ...range.map((n) => cache.get(n)).filter(Boolean),
           );
-          const viewport = p.getViewport({ scale: factor });
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          canvas.style.width = width + "px";
-          task = p.render({
-            canvas,
-            canvasContext: canvas.getContext("2d"),
-            viewport,
-          });
-          await task.promise;
-          if (stale) return;
-          const box = await selectable(doc, p, canvas, width).catch(
-            () => canvas,
-          );
-          if (stale) return;
-          out.replaceChildren(box);
-        } else {
-          out.style.fontSize = zoom * 1.16 + "rem";
-          out.replaceChildren(doc.chapter(page));
+          paper.current = root;
+          frame.scrollLeft = 0;
+          if (carry !== null) {
+            frame.scrollTop = root.offsetTop + carry;
+            carried.current = null;
+          } else align();
+          capture();
+          persist();
         }
-        if (dir.current) {
-          if (!simple && !document.documentElement.classList.contains("quiet"))
-            enter(
-              out,
-              doc.pdf
-                ? { x: dir.current * 24, y: 0, rotationY: dir.current * 4 }
-                : { y: 18, x: 0 },
-            );
-          dir.current = 0;
+        mount();
+        rendered((n) => n + 1);
+        // On phone browsers a newly opened dialog can lose scroll when focus settles.
+        const restoreY = frame.scrollTop - root.offsetTop,
+          restoreX = frame.scrollLeft;
+        if (!first.current && !carried.current && !back.current) {
+          const start = performance.now();
+          const settle = () => {
+            if (
+              stale ||
+              !root.isConnected ||
+              back.current ||
+              frame.dataset.interacted
+            )
+              return;
+            if (frame.scrollTop === 0 && restoreY + root.offsetTop > 0)
+              frame.scrollTop = root.offsetTop + restoreY;
+            if (horizontal && frame.scrollLeft === 0 && restoreX > 0)
+              frame.scrollLeft = restoreX;
+            if (performance.now() - start < 350) requestAnimationFrame(settle);
+          };
+          requestAnimationFrame(settle);
         }
-        frame.scrollLeft = 0;
-        frame.scrollTop =
-          position.current *
-          Math.max(0, frame.scrollHeight - frame.clientHeight);
-        onPosition(page, position.current);
+        loading(false);
         requestAnimationFrame(() => {
           if (stale) return;
           if (first.current) {
@@ -302,28 +495,58 @@ export default function Reader({
             first.current = null;
           } else study.locate();
         });
+        if (continuous)
+          for (const n of [page + 1, page - 1]) {
+            if (!range.includes(n) || cache.has(n)) continue;
+            try {
+              await render(n);
+            } catch {
+              continue;
+            }
+            if (stale) return;
+            const old = frame.scrollTop - root.offsetTop;
+            const node = cache.get(n);
+            if (n < page) frame.prepend(node);
+            else frame.append(node);
+            frame.scrollTop = root.offsetTop + old;
+          }
       } catch (e) {
-        if (!stale)
+        if (!stale) {
           fail(
             "Unable to display this " +
               unit(book).toLowerCase() +
               ". Try the next one or attach another copy.",
           );
-      } finally {
-        if (!stale) loading(false);
+          loading(false);
+        }
       }
     })();
     return () => {
       stale = true;
       task?.cancel();
     };
-  }, [doc, page, zoom, width]);
+  }, [doc, page, zoom, width, prefs.layout]);
   React.useLayoutEffect(() => {
-    if (!area.current || !doc) return;
-    const frame = area.current;
-    frame.scrollTop =
-      position.current * Math.max(0, frame.scrollHeight - frame.clientHeight);
-  }, [prefs.spacing, prefs.font, prefs.margin, focus, panel]);
+    if (!doc || !paper.current) return;
+    align();
+  }, [
+    prefs.spacing,
+    prefs.font,
+    prefs.margin,
+    focus,
+    panel,
+    prefs.hand,
+    origin,
+    width,
+  ]);
+  useEffect(() => {
+    if (!doc) return;
+    const size = new ResizeObserver(() => {
+      if (!busy && carried.current === null) align();
+    });
+    size.observe(area.current);
+    return () => size.disconnect();
+  }, [doc, busy, horizontal, page]);
   const progress = Math.min(
     100,
     Math.round(
@@ -332,20 +555,91 @@ export default function Reader({
   );
   function jump(p) {
     if (p !== page) {
+      pending.current = null;
+      if (prefs.layout !== "Continuous")
+        flip(
+          area.current,
+          Math.sign(p - page),
+          simple || prefs.turnStyle === "Still",
+        );
+      anchor.current = undefined;
+      carried.current = null;
       if (cfg.turn) pageRustle();
-      dir.current = Math.sign(p - page);
+
       position.current = 0;
       advance(0);
       turn(p);
     }
   }
+  function capture() {
+    const el = area.current,
+      root = paper.current;
+    if (!root || !el) return;
+    const last = horizontal ? pages(el) - 1 : 0;
+    const i = last ? Math.round(el.scrollLeft / el.clientWidth) : 0;
+    count(last + 1);
+    setColumn(i);
+    const v = horizontal
+      ? i / Math.max(1, last)
+      : (el.scrollTop - root.offsetTop) /
+        Math.max(1, root.offsetHeight - el.clientHeight);
+    position.current = Math.max(0, Math.min(1, v));
+    advance(position.current);
+    anchor.current = anchorAt(el, root, horizontal);
+  }
+  const pending = useRef(null);
   function remember() {
-    if (busy || error) return;
-    const el = area.current;
-    position.current =
-      el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
-    advance(Math.min(1, Math.max(0, position.current)));
-    onPosition(page, position.current);
+    const el = area.current,
+      root = paper.current;
+    if (
+      busy ||
+      error ||
+      !root ||
+      +root.dataset.part !== page ||
+      carried.current !== null
+    )
+      return;
+    if (continuous) {
+      const to =
+        el.scrollTop < root.offsetTop - 1
+          ? root.previousElementSibling
+          : el.scrollTop >= root.offsetTop + root.offsetHeight - 1
+            ? root.nextElementSibling
+            : null;
+      if (to) {
+        pending.current = null;
+        carried.current = el.scrollTop - to.offsetTop;
+        anchor.current = null;
+        turn(+to.dataset.part);
+        return;
+      }
+    }
+    capture();
+    if (!back.current) {
+      pending.current = () =>
+        onPosition(page, position.current, false, anchor.current);
+    }
+  }
+  useEffect(() => {
+    const flush = () => {
+      if (pending.current) {
+        pending.current();
+        pending.current = null;
+      }
+    };
+    const t = setInterval(flush, 320);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, []);
+  function exit() {
+    if (!back.current && paper.current && !busy && !error) persist();
+    pending.current = null;
+    close();
   }
   return (
     <dialog
@@ -354,7 +648,20 @@ export default function Reader({
       data-effect={mood?.effect || roomFor(cfg.room)?.effect}
       data-scene={scene ? (dark ? "dark" : "light") : undefined}
       data-mode={cfg.mode}
-      style={palette(cfg, page, hour)}
+      data-hand={prefs.hand}
+      data-black={prefs.black}
+      style={{
+        ...palette(cfg, page, hour),
+        ...(custom
+          ? {
+              "--sheet": custom,
+              "--type": night ? "#eeeae0" : "#191822",
+              "--mark": night ? "#f1bd87" : "#793513",
+              "--tint": night ? "#19191a" : "#f1ece2",
+              "--edge": night ? "#333" : "#cec8c5",
+            }
+          : {}),
+      }}
       onPointerDown={() => {
         if (session && !focus) refresh((i) => i + 1);
       }}
@@ -368,12 +675,12 @@ export default function Reader({
           e.preventDefault();
           settings(false);
           hide(false);
-        } else close();
+        } else exit();
       }}
     >
       <div className="row readerTop">
         {!!cfg.room && <Landscape room={roomFor(cfg.room)} />}
-        <button onClick={close} aria-label="Close reader">
+        <button onClick={exit} aria-label="Close reader">
           <X />
         </button>
         <strong>{book.title}</strong>
@@ -421,6 +728,13 @@ export default function Reader({
             <b>Reading appearance</b>
             <button onClick={() => settings(false)}>Done</button>
           </div>
+          <FlowOptions
+            prefs={prefs}
+            change={change}
+            {...{ rate, setRate, scroll, setScroll, ...speech }}
+            pdf={!!doc?.pdf}
+            done={() => settings(false)}
+          />
           {scene && (
             <button
               className="activeRoom"
@@ -556,42 +870,76 @@ export default function Reader({
       )}
       <div
         className="scroll"
+        aria-busy={busy}
+        aria-label="Book content"
+        data-layout={horizontal ? "columns" : continuous ? "stream" : "page"}
+        data-font={prefs.font}
+        style={{
+          "--margin": horizontal
+            ? Math.round((width * prefs.margin) / 100) + "px"
+            : prefs.margin + "%",
+          "--leading": prefs.spacing,
+        }}
         data-motion={scene ? "Still" : prefs.motion}
         ref={area}
+        onPointerDown={(e) => (e.currentTarget.dataset.interacted = "yes")}
+        onWheel={(e) => (e.currentTarget.dataset.interacted = "yes")}
         onTouchStart={swipeStart}
         onTouchEnd={swipeEnd}
         onTouchCancel={() => (touch.current = null)}
         onScroll={remember}
-        onClick={() => {
-          if (!window.getSelection()?.toString()) {
+        onClick={(e) => {
+          if (getSelection()?.toString() || Date.now() < skipTap.current)
+            return;
+          const ratio = e.clientX / window.innerWidth;
+          if (!panel && prefs.edges !== "Off" && (ratio < 0.24 || ratio > 0.76))
+            step(
+              (ratio < 0.24 ? -1 : 1) * (prefs.edges === "Reverse" ? -1 : 1),
+            );
+          else {
             hide(false);
             settings(false);
           }
         }}
-      >
-        <div
-          ref={paper}
-          className={book.format}
-          data-font={prefs.font}
-          style={{
-            paddingInline:
-              book.format === "EPUB" ? prefs.margin + "%" : undefined,
-            lineHeight: prefs.spacing,
-            visibility: error ? "hidden" : "visible",
-          }}
-        />
-      </div>
-      {scene && <Weather cfg={cfg} page={page} quiet={look.reduced} />}
-      {!!cfg.ruler && (
+      />
+      {(origin || scroll || speech.voice) && (
+        <div className="readerActions">
+          {origin && (
+            <>
+              <button onClick={returnTo}>
+                Return to {unit(book).toLowerCase()} {origin.page}
+              </button>
+              <button
+                disabled={busy || !!error}
+                onClick={() => {
+                  back.current = null;
+                  setOrigin(null);
+                  persist();
+                }}
+              >
+                Stay here
+              </button>
+            </>
+          )}
+          {scroll && (
+            <button onClick={() => setScroll(false)}>Pause scroll</button>
+          )}
+          {speech.voice && <button onClick={speech.stop}>Stop voice</button>}
+        </div>
+      )}
+      {scene && !prefs.black && (
+        <Weather cfg={cfg} page={page} quiet={look.reduced} />
+      )}
+      {!!guide && (
         <div
           aria-hidden="true"
           className="lineGuide"
-          style={{ top: cfg.ruler + "%" }}
+          style={{ top: guide + "%", height: prefs.band }}
         />
       )}
       {session && (
         <div className="sessionBar">
-          <TimerStrip enabled={timing} session={session} close={close} />
+          <TimerStrip enabled={timing} session={session} close={exit} />
           <span>
             {session.cfg.technique || session.cfg.objective || "Focus"}
           </span>
@@ -646,8 +994,8 @@ export default function Reader({
         <div className="row readerBottom">
           <button
             aria-label="Previous"
-            disabled={page <= 1}
-            onClick={() => jump(page - 1)}
+            disabled={busy || (page <= 1 && !column)}
+            onClick={() => step(-1)}
           >
             <ChevronLeft />
           </button>
@@ -672,9 +1020,14 @@ export default function Reader({
               onFocus={(e) => e.target.select()}
             />{" "}
             of {doc.total}
+            {horizontal && (
+              <small>
+                {column + 1}/{columns}
+              </small>
+            )}
           </form>
-          {page < doc.total ? (
-            <button aria-label="Next" onClick={() => jump(page + 1)}>
+          {page < doc.total || maxCol ? (
+            <button aria-label="Next" disabled={busy} onClick={() => step(1)}>
               <ChevronRight />
             </button>
           ) : (
@@ -682,7 +1035,8 @@ export default function Reader({
               className="primary"
               disabled={busy || !!error}
               onClick={() => {
-                onPosition(page, position.current, true);
+                pending.current = null;
+                onPosition(page, position.current, true, anchor.current);
                 close();
               }}
             >

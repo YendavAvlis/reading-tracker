@@ -1,3 +1,5 @@
+import { PromptMaker, Revisions } from "./Revisions";
+import { scope } from "./journal";
 import {
   challenge,
   profile,
@@ -39,7 +41,7 @@ import {
   different,
   words,
 } from "./craft.mjs";
-import Transfer from "./Transfer";
+
 const tabs = ["Exercises", "Compare", "Techniques", "Manuscript"];
 const icons = [PenLine, Columns2, LibraryBig, NotebookPen];
 const actions = [
@@ -329,13 +331,78 @@ function Edit({ item, pool, save, change }) {
     </form>
   );
 }
-function Workshop({ initial, pool, onClose, startEditing = true }) {
+const recoveryKey = (id) => "folio-draft-" + id + ":" + scope;
+export function Recovery({ books, notes }) {
+  const j = useJournal(),
+    [item, set] = useState(null),
+    [, refresh] = useState(0);
+  const drafts = Object.keys(localStorage)
+    .filter((k) => k.startsWith("folio-draft-") && k.endsWith(":" + scope))
+    .flatMap((k) => {
+      try {
+        const d = JSON.parse(localStorage[k]);
+        return d.id && types.includes(d.kind) && typeof d.body === "string"
+          ? [d]
+          : [];
+      } catch {
+        return [];
+      }
+    });
+  return (
+    <>
+      {drafts.map((d) => (
+        <div className="folioCard" key={d.id}>
+          <b>Unfinished · {d.title || d.kind}</b>
+          <div className="folioFlex">
+            <button onClick={() => set(d)}>Resume draft</button>
+            <button
+              onClick={() => {
+                if (confirm("Discard this unsaved draft?")) {
+                  localStorage.removeItem(recoveryKey(d.id));
+                  refresh((n) => n + 1);
+                }
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      ))}
+      {item && (
+        <Workshop
+          initial={item}
+          recovered
+          pool={sources(books, notes, j.marks, techniques)}
+          onClose={() => set(null)}
+        />
+      )}
+    </>
+  );
+}
+function Workshop({
+  initial,
+  pool,
+  onClose,
+  recovered = false,
+  startEditing = true,
+}) {
   const { work = [] } = useJournal(),
     [item, set] = useState(initial),
     [editing, edit] = useState(startEditing),
-    [dirty, mark] = useState(false),
+    [dirty, mark] = useState(recovered),
     [error, fail] = useState(""),
     [notice, tell] = useState("");
+  function revise(next) {
+    mark(true);
+    set(next);
+    fail("");
+    try {
+      const { history, ...copy } = next;
+      localStorage.setItem(recoveryKey(next.id), JSON.stringify(copy));
+    } catch {
+      fail("Draft recovery unavailable. Save your work before leaving.");
+    }
+  }
   const [room, selectRoom] = useState("");
   const env = useJournal(),
     original = useRef(null);
@@ -363,7 +430,10 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
     };
   }, []);
   function close() {
-    if (!dirty || confirm("Discard your unsaved changes?")) onClose();
+    if (!dirty || confirm("Discard your unsaved changes?")) {
+      if (dirty) localStorage.removeItem(recoveryKey(item.id));
+      onClose();
+    }
   }
   function top() {
     ref.current.scrollTop = 0;
@@ -384,13 +454,44 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
       (exercise && !item.prompt.trim())
     )
       return fail("Complete the required fields before saving.");
-    const next = { ...item, title: item.title.trim(), updated: Date.now() };
+    if (
+      saved &&
+      [
+        "title",
+        "body",
+        "reflection",
+        "tag",
+        "project",
+        "location",
+        "stage",
+        "prompt",
+        "parent",
+      ].every((k) => saved[k] === item[k]) &&
+      JSON.stringify(saved.sourceIds) === JSON.stringify(item.sourceIds)
+    ) {
+      localStorage.removeItem(recoveryKey(item.id));
+      load(saved);
+      return;
+    }
+    const history = [...(saved?.history || [])];
+    if (saved) {
+      const { history: unused, ...before } = saved;
+      history.unshift({ ...before, version: saved.version || 1 });
+    }
+    const next = {
+      ...item,
+      history,
+      version: saved ? (saved.version || 1) + 1 : 1,
+      title: item.title.trim(),
+      updated: Date.now(),
+    };
     if (
       !patch({
         work: [next, ...(journal().work || []).filter((w) => w.id !== next.id)],
       })
     )
       return fail("Could not save. Check storage and keep this window open.");
+    localStorage.removeItem(recoveryKey(next.id));
     load(next);
     tell(item.kind + " saved");
   }
@@ -474,22 +575,30 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
                 {room && <Landscape room={roomFor(room)} />}
               </div>
             )}
+            {exercise && (
+              <PromptMaker
+                item={item}
+                idea={findSource(pool, item.sourceIds[0])?.idea}
+                change={(delta) => revise({ ...item, ...delta })}
+              />
+            )}
             <Edit
               key={item.id}
               item={item}
               pool={pool}
               save={save}
               change={(delta) => {
-                mark(true);
-                set({ ...item, ...delta });
-                fail("");
+                revise({ ...item, ...delta });
               }}
             />
             {saved && (
               <button
                 className="cw-wide"
                 onClick={() => {
-                  if (!dirty || confirm("Discard your changes?")) load(saved);
+                  if (!dirty || confirm("Discard your changes?")) {
+                    if (dirty) localStorage.removeItem(recoveryKey(item.id));
+                    load(saved);
+                  }
                 }}
               >
                 Cancel editing
@@ -571,9 +680,15 @@ function Workshop({ initial, pool, onClose, startEditing = true }) {
                   {w.kind} · {getTitle(w)}
                 </button>
               ))}
-            {exercise && item.body.trim() && (
-              <Transfer key={item.id} item={item} />
-            )}
+            <Revisions
+              key={item.id + item.updated}
+              item={item}
+              restore={(next) => {
+                revise(next);
+                edit(true);
+                top();
+              }}
+            />
             <button className="danger cw-delete" onClick={remove}>
               <Trash2 />
               Delete {item.kind.toLowerCase()}
@@ -684,7 +799,7 @@ export function Craft({ books, notes, children, starter }) {
     <div className="craft">
       <div className="cw-title">
         <h2>Writing practice</h2>
-        <span>Folio 3.5</span>
+        <span>Folio 4.3</span>
       </div>
       <div className="cw-tabs">
         {tabs.map((t, i) => {

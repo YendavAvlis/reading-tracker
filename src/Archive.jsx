@@ -20,7 +20,7 @@ const zip = async () => {
   api.configure({ useWebWorkers: false });
   return api;
 };
-async function exportAll(data, progress) {
+async function exportAll(data, progress, snapshot = false) {
   const { ZipWriter, BlobWriter, BlobReader } = await zip();
   const writer = new ZipWriter(new BlobWriter("application/zip"), { level: 0 });
   const db = await songs(),
@@ -28,6 +28,7 @@ async function exportAll(data, progress) {
   db.close();
   const files = [];
   async function add(blob) {
+    if (!blob?.size && snapshot) return null;
     if (!blob?.size)
       throw Error(
         "Missing local file. Reattach missing copies in Edit book before exporting.",
@@ -53,7 +54,7 @@ async function exportAll(data, progress) {
   for (const { blob, ...t } of tracks)
     music.push({ ...t, blob: await add(blob) });
   const manifest = {
-    format: "Folio/3.5",
+    format: "Folio/4.3",
     files,
     books,
     music,
@@ -67,11 +68,110 @@ async function exportAll(data, progress) {
     "folio.json",
     new BlobReader(new Blob([JSON.stringify(manifest)])),
   );
+  if (snapshot)
+    return new File([await writer.close()], "recovery.zip", {
+      type: "application/zip",
+    });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await writer.close());
   a.download = "Folio-backup-" + day() + ".zip";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const backupId = "recovery-v4";
+function preview(data, next) {
+  const ids = new Set(next.books.map((b) => b.id));
+  const removed = data.books.filter((b) => !ids.has(b.id));
+  return (
+    "Current library · " +
+    data.books.length +
+    " books, " +
+    data.notes.length +
+    " notes, " +
+    (journal().work?.length || 0) +
+    " writing entries.\nLeaving your shelf · " +
+    (removed
+      .slice(0, 4)
+      .map((b) => b.title)
+      .join(", ") || "None") +
+    (removed.length > 4 ? " and " + (removed.length - 4) + " more" : "") +
+    ".\nA local recovery ZIP replaces the previous recovery copy.\n"
+  );
+}
+async function protect(data, progress) {
+  progress("Saving a recovery copy…");
+  const copy = await exportAll(data, progress, true);
+  const old = await loadFile(backupId);
+  await storeFile(backupId, copy);
+  return async () => (old ? storeFile(backupId, old) : removeFile(backupId));
+}
+export async function restoreJson(d, data) {
+  const missing = [];
+  for (const b of d.books) {
+    const old = data.books.find((x) => x.id === b.id);
+    for (const key of ["fileId", "coverId"]) {
+      if (b[key] === backupId) throw Error();
+      if (!b[key] || (await loadFile(b[key]))) continue;
+      if (
+        old?.[key] &&
+        old.filename === b.filename &&
+        old.total === b.total &&
+        (await loadFile(old[key]))
+      )
+        b[key] = old[key];
+      else if (key === "fileId") missing.push(b.title);
+    }
+  }
+  if (
+    !confirm(
+      preview(data, d) +
+        "Restore " +
+        d.books.length +
+        " books, " +
+        d.notes.length +
+        " notes" +
+        (d.journal
+          ? ", " +
+            (d.journal.work || []).length +
+            " writing entries and " +
+            d.journal.marks.length +
+            " studies"
+          : "") +
+        (d.rhythm ? " plus reading history" : "") +
+        "? Music files stay on this device.\nBook files to reattach · " +
+        missing.length +
+        " " +
+        missing.slice(0, 3).join(", "),
+    )
+  )
+    return;
+  const updates = {
+    [libraryKey]: { books: d.books, notes: d.notes },
+    ...(d.rhythm ? { [rhythmKey]: d.rhythm } : {}),
+    ...(d.journal ? { [extraKey]: d.journal } : {}),
+  };
+  const prev = Object.keys(updates).map((k) => [k, localStorage.getItem(k)]);
+  const undo = await protect(data, () => {});
+  try {
+    for (const [k, v] of Object.entries(updates))
+      localStorage.setItem(k, JSON.stringify(v));
+  } catch (err) {
+    prev.forEach(([k]) => localStorage.removeItem(k));
+    prev.forEach(([k, v]) => {
+      if (v !== null) localStorage.setItem(k, v);
+    });
+    await undo();
+    throw err;
+  }
+  const keep = new Set(d.books.flatMap((b) => [b.fileId, b.coverId]));
+  await Promise.allSettled(
+    data.books
+      .flatMap((b) => [b.fileId, b.coverId])
+      .filter((k) => k && !keep.has(k))
+      .map(removeFile),
+  );
+  localStorage.removeItem("folio-session:" + scope);
+  location.reload();
 }
 async function restore(file, data, valid, progress) {
   const { ZipReader, BlobReader, BlobWriter } = await zip();
@@ -106,6 +206,7 @@ async function restore(file, data, valid, progress) {
         "Folio/2.5",
         "Folio/2.8",
         "Folio/3.5",
+        "Folio/4.3",
       ].includes(d.format) ||
       !validRhythm(d.rhythm) ||
       !validExtra(d.journal) ||
@@ -133,7 +234,8 @@ async function restore(file, data, valid, progress) {
     if (!valid(library)) throw Error();
     if (
       !confirm(
-        "Replace this library, progress, saved music and settings with " +
+        preview(data, d) +
+          "Replace this library, progress, saved music and settings with " +
           d.books.length +
           " books, " +
           d.notes.length +
@@ -183,8 +285,10 @@ async function restore(file, data, valid, progress) {
       k,
       localStorage.getItem(k),
     ]);
-    const db = await songs();
+    const undo = await protect(data, progress);
+    let db;
     try {
+      db = await songs();
       for (const [k, v] of Object.entries(updates))
         localStorage.setItem(k, JSON.stringify(v));
       const tx = db.transaction("songs", "readwrite");
@@ -198,11 +302,13 @@ async function restore(file, data, valid, progress) {
       before.forEach(([k, v]) => {
         if (v !== null) localStorage.setItem(k, v);
       });
+      await undo();
       throw err;
     } finally {
-      db.close();
+      db?.close();
     }
     staged.length = 0;
+    localStorage.removeItem("folio-session:" + scope);
     await Promise.allSettled(
       data.books
         .flatMap((b) => [b.fileId, b.coverId, b.fileId && "thumb-" + b.fileId])
@@ -219,6 +325,12 @@ async function restore(file, data, valid, progress) {
 export function Archive({ data, valid, lock }) {
   const [busy, progress] = useState(""),
     [error, say] = useState("");
+  const [recovery, show] = useState(null);
+  React.useEffect(() => {
+    loadFile(backupId)
+      .then(show)
+      .catch(() => {});
+  }, []);
   async function run(file) {
     lock(true);
     progress("Preparing…");
@@ -260,6 +372,29 @@ export function Archive({ data, valid, lock }) {
         <Upload />
         Restore full backup
       </button>
+      {recovery && (
+        <>
+          <small>
+            Before last restore ·{" "}
+            {new Date(recovery.lastModified).toLocaleString()} ·{" "}
+            {(recovery.size / 1048576).toFixed(1)} MB
+          </small>
+          <button disabled={!!busy} onClick={() => run(recovery)}>
+            Recover previous library
+          </button>
+          <button
+            disabled={!!busy}
+            onClick={async () => {
+              if (confirm("Remove only the local recovery ZIP?")) {
+                await removeFile(backupId);
+                show(null);
+              }
+            }}
+          >
+            Delete recovery copy
+          </button>
+        </>
+      )}
       <input
         type="file"
         hidden

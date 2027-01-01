@@ -1,12 +1,47 @@
-# Folio 3.5
+# Folio 4.3
 
-Folio is a mobile React reading journal for studying fantasy and science fiction. Version 3.5 adds per-book environments, an offline mixer, reading rituals and sensory writing exercises.
+Folio is a mobile React reading journal for studying fantasy and science fiction. This release includes the 3.6, 3.8 and 4.0 through 4.3 feature sets.
 
 ## Publishing on GitHub Pages
 
 Extract the release ZIP and place its contents in the root of the reading-tracker repository on main. Keep index.html, app.webmanifest and sw.js at that level alongside assets/ and decoders/. Commit the files together. Use the existing Pages setting for main and / (root). No build step or Actions workflow is needed.
 
-Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio · 3.5 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+Open the same site in the same Chrome profile. Once online, close and reopen the app to refresh the cached version. Look for Folio · 4.3 in Settings and wait for offline readiness before disconnecting. Do not clear site data to update. Existing files, music, reading time, notes and progress stay in the same browser at the same site path.
+
+## Getting started with 4.3
+
+Make a full backup on your phone **before** updating. Keep it separate from this release. Save your work and close other Folio tabs. The existing storage keys and database names are unchanged.
+
+### 3.6 · Resume and recover
+
+- When you jump from a saved study or search result, choose Return to go back or Stay here to change the saved position. Closing a preview keeps your place. EPUBs use a paragraph index and relative height where available, with a scroll fraction as fallback. Keep the same edition.
+- In Reading atmosphere → Scenes, turn on Keep current mix before changing the backdrop. Silent ambience stays silent across scene changes. Chapter mood pins still shape non-silent mixes.
+- Resume an interrupted focus timer or an unfinished Practice draft from Library. Explicitly discarding a draft clears its recovery record. A focus checkpoint uses recorded reading time. Seconds since the most recent timer update may be lost. Only one interrupted focus session is retained.
+- Settings shows a replacement preview for ZIP and JSON imports. Confirming a restore creates a private local copy of the previous library and its available files. Use Recover previous library to roll back. This copy needs additional storage, is replaced by the next restore and can be removed in Settings. Unattached files cannot be recovered. The session and unfinished draft checkpoints are device-local. Save work before exporting.
+
+### 3.8 · Author’s DNA
+
+Select Author’s DNA under the current book. Pick imported books, saved exercises or text samples, then analyse A and B. Analysis runs locally. The tool estimates quotation share, narrative share, paragraph structure, word diversity, rhythm, sentence length and descriptive language. Expand How the estimates work for the sampling limits. English description cues and punctuation-based approximations are most useful on similar prose samples. Scans require a text layer.
+
+### 4.0 · Writing practice
+
+In Practice → New exercise, open Generate a scene exercise. Select a skill, set a scene, vary the constraint and choose Use prompt. Saved studies can supply your own application idea. The generator uses local templates. After editing and saving a scene again, use Compare revisions to read two versions or edit an earlier version. Each changed save keeps its predecessor. Choose a version for transfer to Writing Studio. The original draft and its revisions have separate identifiers so changes in Studio stay intact. Transfers are manual.
+
+### 4.1 · Book universe
+
+Open Book universe from the library or book details. Add characters and portrait images, locations, story events, factions, science or magic systems, plot threads and mysteries. Enter numeric sequence values or consistently formatted dates for historical ordering in Timeline. Use Link names for character and faction relationships. Tap a map node to focus, then tap again to reset. Set a reveal page or EPUB section on every entry. Later entries and their relationships stay hidden until you reach that position. Finished books reveal everything. This protects against accidental spoilers in the interface. All records remain in your backups.
+
+### 4.2 · Reader controls
+
+Open Reading appearance → Reading controls. Page retains vertical scrolling within one page or section. Continuous loads adjacent content. Horizontal divides EPUB sections into screens. PDFs keep the original page boundaries, with horizontal swipes between pages. Use the arrows, custom edge taps or swipes. Select Left or Right to group page controls under one thumb. Adjust the guide position and height, set OLED black or choose a background colour. Curl follows reduced motion settings.
+
+Auto-scroll uses pixels per second in vertical mode and seconds per screen in horizontal mode. Read aloud uses the browser speech engine. Voice availability, network use, privacy and pronunciation depend on your device settings. If your phone uses a remote voice, text may be sent to its provider. Speech needs selectable text.
+
+### 4.3 · Smart shelves
+
+Edit a book to set series, reading order and ISBN. Matching titles and authors or ISBNs trigger duplicate warnings. Smart shelves updates collections from the library, ranks wishlist recommendations from your reading and ratings, and keeps manual Backlog ordering separate. Storage estimates include book files, covers, audio, recovery copies and local records. The browser quota spans the whole site.
+
+In Add book or Edit book, expand Find details & covers. Search sends the ISBN or title to [Open Library](https://openlibrary.org/). Automatic lookup is opt-in for that form. Review the edition before applying a result. A suggested page count can differ from your edition. Cover only leaves your metadata unchanged. If the service is unavailable, add the details and cover manually.
 
 ## Immersive reading in 2.9 through 3.5
 
@@ -30,7 +65,7 @@ Built-in ambience is synthesised locally, including stylised crowd murmur and ma
 
 Choose a duration or an open-ended session, a playlist, an objective and a technique in Focus. An optional ruler and wake lock are available. Tap a page to return to the controls. The pen beside the timer opens a study directly. The countdown measures active, visible reading time and pauses when reading tools are open. A check mark signals the target. Tap End to finish when ready.
 
-The recap counts distinct PDF pages or EPUB sections visited, studies saved, techniques recorded, XP and streak. These measures describe activity. They cannot tell how much of a page you read. For paper books keep Folio visible, enter your last page and choose Save and finish. Focus timers run only during the current session. Closing the app keeps recorded progress but ends the live timer. Wake lock needs a supported browser and can be revoked by the device.
+The recap counts distinct PDF pages or EPUB sections visited, studies saved, techniques recorded, XP and streak. These measures describe activity. They cannot tell how much of a page you read. For paper books keep Folio visible, enter your last page and choose Save and finish. The timer stops while the app is closed. Resume it from Library. Wake lock needs a supported browser and can be revoked by the device.
 
 ### Immersion lab in 3.4
 
@@ -64,7 +99,7 @@ Tap the rank card under Today’s reading. Your library, practice and reading re
 - Use Add book to import an unprotected EPUB or PDF. In Edit book, upload a cover or choose an illustrated cover. Folio tries the embedded EPUB cover or first PDF page. Use comma-separated collection names to put one book on several shelves. A wishlist entry only needs a title.
 - In the reader, open the pen for contents, search, saved entries, notes, bookmarks and vocabulary. Long press to select text and choose Highlight or look up. Use Observation, Analysis and Application to connect a passage to your writing. Notebook opens the writer’s laboratory across books.
 - Colour categories are yellow for worldbuilding, blue for dialogue, green for character development, red for action and combat, purple for foreshadowing orange for science and magic, teal for pacing, tan for description and pink for voice.
-- PDFs use page numbers. Text selection and search need a readable text layer. Image-only scans still support bookmarks and typed notes. EPUBs use spine sections and save approximate scroll position. Fixed-layout books, complex typography and interactive content may look different. Keep the same edition for accurate highlight locations. Use a current browser with CSS Custom Highlight support to see colours in the text.
+- PDFs use page numbers. Text selection and search need a readable text layer. Image-only scans still support bookmarks and typed notes. EPUBs use spine sections and paragraph anchors. Fixed-layout books, complex typography and interactive content may look different. Keep the same edition for accurate highlight locations. Use a current browser with CSS Custom Highlight support to see colours in the text.
 - Dictionary lookup is optional. It sends the entered term to dictionaryapi.dev over the internet. Saved vocabulary and personal definitions work offline.
 - Use the sliders for reading preferences. Auto switches between Paper and Night at 07:00 and 19:00 local time. EPUBs support six fonts, three margins and three line heights. Reduced motion turns off animation.
 - Tap Today’s reading for a daily target and manual logging. The timer counts visible reader time, including idle time. Tap the level card for badges, weekly challenges, monthly and annual targets and the calendar. Only dated completions count toward period targets. Add a finish date in Edit book for older completions.
@@ -77,13 +112,13 @@ In Practice, open Exercises, Compare, Techniques or Manuscript. Quick practice a
 - Open a saved study in the reader or Notebook and tap Create exercise. Adapt the prompt, write a scene and add a reflection. Or start from a notebook entry or a blank prompt in Practice.
 - To compare authors, save one passage or notebook note from each of two different authors under the same technique. Add author names in Edit book. Open Compare to select both passages and record the differences.
 - Save the lesson as a reusable technique. Log in manuscript links a technique to your own book, chapter or scene. Mark its progress as Planned, Drafted, Applied or Revised. The applied count includes revisions.
-- Open a saved exercise with scene text to transfer it to Legends of Science Writing Studio 2.1. The transfer includes the exercise title, text, prompt and reflection. It excludes source passages. Transfer is a one-time copy. Later edits are independent. Duplicate transfers of the same exercise are blocked.
+- Open a saved exercise with scene text to transfer it to Legends of Science Writing Studio 2.1. The transfer includes the exercise title, text, prompt and reflection. It excludes source passages. Transfer is a one-time copy. Later edits are independent. Duplicate transfers of the same saved version are blocked.
 - For direct transfer, open Studio once in the same browser profile on the same origin. Close Studio tabs, then in Folio tap Find Studio on this device. Check the destination, tap Add draft to Studio and open the new draft. The two sites need to share local storage. No Studio update is needed.
 - For separate devices or browser storage, export a fresh Studio 2.1 JSON backup. Choose that backup inside the saved Folio exercise and download the merged copy. Restore the copy in Studio Settings. This replaces the workspace from that backup, so keep the original file and avoid editing Studio between export and restore. Keep both files private.
 
 ## Backups
 
-Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges, skill history, selected rewards, feedback preferences, sensory responses, environment assignments, mood pins and mix settings. Folio 1.9, 2.0, 2.5 and 2.8 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
+Settings → Save full backup creates a private ZIP with local books, covers, music, playlists, goals, preferences, reading positions, notes, studies and writing entries. The ZIP and lightweight JSON both save progress, badges, skill history, selected rewards, feedback preferences, sensory responses, environment assignments, mood pins and mix settings. Folio 1.9, 2.0, 2.5, 2.8 and 3.5 backups are also accepted. Restoring an older full backup replaces entries created since that backup. Restore it through Settings in Folio. A confirmed restore replaces the current library and music. Keep other tabs closed. The separate lightweight JSON backup excludes media. Reattach original files on a new device when using JSON.
 
 Backups are unencrypted. Keep them outside the public repository. There is no account or cloud sync. Other pages on the same origin can access browser storage. Very large libraries may require extra free space and memory to back up or restore. Keep the original media.
 

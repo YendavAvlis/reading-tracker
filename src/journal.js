@@ -41,6 +41,44 @@ export const kinds = ["Study", "Bookmark", "Word"];
 export function validExtra(x) {
   return (
     x &&
+    (x.queue === undefined ||
+      (Array.isArray(x.queue) &&
+        x.queue.every((v) => typeof v === "string"))) &&
+    (x.atlas === undefined ||
+      (Array.isArray(x.atlas) &&
+        x.atlas.every(
+          (c) =>
+            c &&
+            Number.isInteger(c.at) &&
+            c.at >= 0 &&
+            [
+              "id",
+              "book",
+              "title",
+              "body",
+              "kind",
+              "from",
+              "to",
+              "date",
+              "image",
+            ].every((k) => typeof c[k] === "string") &&
+            (!c.image ||
+              /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(c.image)),
+        ))) &&
+    (x.work === undefined ||
+      (Array.isArray(x.work) &&
+        x.work.every(
+          (w) =>
+            w &&
+            (w.history === undefined ||
+              (Array.isArray(w.history) &&
+                w.history.every(
+                  (h) =>
+                    validWork([h]) &&
+                    h.id === w.id &&
+                    Number.isInteger(h.version),
+                ))),
+        ))) &&
     (x.look === undefined || validLook(x.look)) &&
     (x.growth === undefined || validGrowth(x.growth)) &&
     (x.work === undefined || validWork(x.work)) &&

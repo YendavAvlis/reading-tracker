@@ -56,7 +56,19 @@ function passage(root, m) {
     pos = next;
   }
 }
-export function useStudy({ book, page, busy, paper, area, zoom, width, jump }) {
+export function useStudy({
+  book,
+  page,
+  busy,
+  paper,
+  area,
+  zoom,
+  width,
+  jump,
+  protect,
+  horizontal,
+  mounted,
+}) {
   const { marks } = useJournal(),
     [pick, setPick] = useState(null),
     [tool, setTool] = useState(""),
@@ -113,7 +125,7 @@ export function useStudy({ book, page, busy, paper, area, zoom, width, jump }) {
       colors.forEach((_, i) => CSS.highlights?.delete("study" + i));
       CSS.highlights?.delete("found");
     };
-  }, [page, busy, marks, hit, zoom, width]);
+  }, [page, busy, marks, hit, zoom, width, mounted]);
   function locate() {
     const m = pending.current;
     if (!m || m.page !== page) return;
@@ -122,14 +134,29 @@ export function useStudy({ book, page, busy, paper, area, zoom, width, jump }) {
       r = passage(paper.current, m);
     const rect = r?.getBoundingClientRect(),
       bounds = frame.getBoundingClientRect();
-    if (rect) {
+    if (horizontal) {
+      frame.scrollLeft =
+        frame.clientWidth *
+        (rect
+          ? Math.floor(
+              (frame.scrollLeft + rect.left - bounds.left + 1) /
+                frame.clientWidth,
+            )
+          : Math.round(
+              (m.offset || 0) *
+                (Math.round(frame.scrollWidth / frame.clientWidth) - 1),
+            ));
+    } else if (rect) {
       frame.scrollTop += rect.top - bounds.top - frame.clientHeight * 0.32;
       frame.scrollLeft += rect.left - bounds.left - 30;
     } else
       frame.scrollTop =
-        (m.offset || 0) * (frame.scrollHeight - frame.clientHeight);
+        paper.current.offsetTop +
+        (m.offset || 0) *
+          Math.max(0, paper.current.offsetHeight - frame.clientHeight);
   }
   function go(m) {
+    protect();
     pending.current = m;
     setHit(m);
     setTool("");

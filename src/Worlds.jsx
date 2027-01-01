@@ -148,7 +148,7 @@ export function Studio({
     [tab, pick] = useState(initial.tab || "Scenes");
   const [cfg, set] = useState(() => ({
     ...forBook(j, initial.book?.id),
-    ...(initial.room ? { room: initial.room, mix: "" } : {}),
+    ...(initial.room ? { room: initial.room } : {}),
   }));
   const [listening, listen] = useState(false),
     [info, say] = useState("");
@@ -188,7 +188,7 @@ export function Studio({
     }
   }
   function selectTab(t) {
-    if (t === "Mix" && allowed) {
+    if (t === "Mix" && allowed && listening) {
       setLayers(mixFor({ ...cfg, mood: "", pins: {} }, page, j));
       listen(true);
     } else if (tab === "Mix" && listening && allowed) setLayers(soundKeys);
@@ -322,12 +322,37 @@ export function Studio({
                 onClick={() => {
                   const pins = { ...cfg.pins };
                   delete pins[page];
-                  modify({ room: "", mood: "", mix: "", pins });
+                  modify({
+                    room: "",
+                    mood: "",
+                    mix: cfg.keepSound || cfg.mix === "silent" ? cfg.mix : "",
+                    pins,
+                  });
                 }}
               >
                 Use standard
               </button>
             </div>
+            <button
+              aria-pressed={!!cfg.keepSound}
+              onClick={() =>
+                modify(
+                  cfg.keepSound
+                    ? { keepSound: false }
+                    : {
+                        keepSound: true,
+                        mix: cfg.mix || "custom",
+                        layers: cfg.mix
+                          ? cfg.layers
+                          : mixFor({ ...cfg, mood: "", pins: {} }, page, j),
+                      },
+                )
+              }
+            >
+              {cfg.keepSound
+                ? "Keep current mix · On"
+                : "Keep current mix · Off"}
+            </button>
             <div className="places">
               {rooms.map((r) => {
                 const lock = !unlocked(r, j.growth),
@@ -340,7 +365,12 @@ export function Studio({
                     onClick={() => {
                       modify({
                         room: r.id,
-                        mix: cfg.room === r.id ? cfg.mix : "",
+                        mix:
+                          cfg.room === r.id ||
+                          cfg.keepSound ||
+                          cfg.mix === "silent"
+                            ? cfg.mix
+                            : "",
                       });
                       body.current.scrollTop = 0;
                     }}

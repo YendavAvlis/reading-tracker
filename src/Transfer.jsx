@@ -76,8 +76,8 @@ export default function Transfer({ item }) {
       </div>
       <h3>Send a draft to Writing Studio</h3>
       <p>
-        Transfer your title, prompt, scene and reflection once. Your source
-        passages and reading library stay in Folio.
+        Each saved version transfers as a separate draft. Studio edits stay
+        intact. Your source passages and reading library stay in Folio.
       </p>
       {!target && !result && (
         <>

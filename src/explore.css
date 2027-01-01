@@ -1,0 +1,400 @@
+.folioLaunch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 18px 0;
+}
+.folioLaunch button {
+  flex-wrap: wrap;
+  padding: 14px 5px;
+  gap: 8px;
+  font-size: 14px;
+  border: 1px solid #ddd7cc;
+  background: linear-gradient(115deg, #fffdfa, #f6eee3);
+  color: #67351e;
+  border-radius: 16px;
+  line-height: 1.25;
+}
+.folioLaunch button:nth-child(2) {
+  background: linear-gradient(115deg, #fcfafb, #efebfa);
+  color: #514275;
+}
+.folioLaunch button:nth-child(3) {
+  background: linear-gradient(115deg, #f6fcfb, #e0efe9);
+  color: #215548;
+}
+.folioLaunch svg {
+  width: 21px;
+  height: 21px;
+}
+.folioBox,
+.folioCard {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folioBox.explorer:not([open]) {
+  display: none;
+}
+.folioBox.explorer[open] {
+  width: min(720px, 96%);
+  max-height: 91dvh;
+  max-width: none;
+  overscroll-behavior: contain;
+  padding: 0 18px 28px;
+  align-content: start;
+  overflow: auto;
+  border-radius: 22px;
+  background: #faf8f3;
+  color: #252331;
+}
+.folioBox.explorer > .row:first-child {
+  position: sticky;
+  top: 0;
+  background: #faf8f3;
+  z-index: 2;
+  border-bottom: 1px solid #dfdacf;
+  padding: 14px 0;
+}
+.folioBox.explorer h2,
+.folioBox.explorer h3,
+.folioBox p {
+  margin: 0;
+}
+.folioBox > * {
+  min-width: 0;
+}
+.folioBox select,
+.folioBox input,
+.folioBox textarea,
+.folioBox label {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.folioBox label,
+.folioBox details[open] > small {
+  display: grid;
+  gap: 5px;
+}
+.folioBox summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px 0;
+  color: #924327;
+}
+.folioCard {
+  padding: 14px;
+  border: 1px solid #dfdacf;
+  background: #fffdfa;
+  border-radius: 16px;
+  align-content: start;
+}
+.folioBox small,
+.folioCard small {
+  color: #695f5f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.folioBox button:not(.primary),
+.folioCard button:not(.primary) {
+  background: #f3ebe0;
+  color: #74391c;
+  border-radius: 12px;
+  min-height: 42px;
+  padding: 8px 12px;
+  white-space: normal;
+}
+.folioBox button[aria-pressed="true"] {
+  background: #71351b;
+  color: white;
+}
+.folioBox .folioCard button.shelfLink {
+  background: none;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 0;
+  font:
+    500 19px Lora,
+    serif;
+  color: #282437;
+  min-height: 32px;
+}
+.folioFlex {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.folioPair {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+}
+.folioPair > * {
+  min-width: 0;
+}
+.dnaBar {
+  height: 12px;
+  border-radius: 6px;
+  display: flex;
+  overflow: hidden;
+}
+.dnaBar i {
+  background: #b9502d;
+}
+.dnaBar i + i {
+  background: #dcb067;
+}
+.dnaBar i:last-child {
+  background: #25746b;
+}
+.dnaLine {
+  display: grid;
+  grid-template-columns: 1fr 44px 44px;
+  gap: 4px;
+  font-size: 14px;
+}
+.dnaLine b {
+  text-align: right;
+  color: #894025;
+}
+.dnaLine b:last-child {
+  color: #196156;
+}
+.folioCard progress {
+  width: 100%;
+}
+.atlasMap {
+  position: relative;
+  aspect-ratio: 330/326;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  background: radial-gradient(circle, #e4efe7, #fffcf6);
+  border-radius: 42%;
+}
+.atlasMap svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+}
+.folioBox .atlasMap button:not(.primary) {
+  transform: translate(-50%, -50%);
+  position: absolute;
+  flex-direction: column;
+  max-width: 27%;
+  font-size: 12px;
+  box-shadow: 0 3px 12px #25170115;
+  border: 1px solid #e2d0bb;
+  padding: 5px 7px;
+}
+.atlasMap span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.folioBox .atlasMap button[aria-pressed="true"]:not(.primary) {
+  background: #234f46;
+  color: white;
+}
+.atlasMap img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+@media (max-width: 580px) {
+  .folioLaunch button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .folioBox.explorer[open] {
+    padding-inline: 12px;
+  }
+}
+.reader .scroll {
+  position: relative;
+  scroll-behavior: auto;
+}
+.reader .scroll > .EPUB {
+  padding-inline: var(--margin);
+  line-height: var(--leading);
+  font-family: inherit;
+}
+.reader .scroll[data-font="Literata"] {
+  font-family: Literata, serif;
+}
+.reader .scroll[data-font="Atkinson"] {
+  font-family: "Atkinson Hyperlegible", sans-serif;
+}
+.reader .scroll[data-font="Mono"] {
+  font-family: monospace;
+}
+.reader .scroll[data-layout="stream"] > * {
+  min-height: 100%;
+  border-bottom: 2px solid var(--edge);
+}
+.reader .scroll[data-layout="stream"] > .EPUB {
+  padding-bottom: 2rem;
+}
+.reader .scroll[data-layout="columns"] {
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.reader .scroll[data-layout="columns"] > .EPUB {
+  padding-block: 14px;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  column-count: 1;
+  column-fill: auto;
+  column-gap: calc(var(--margin) * 2);
+  overflow-wrap: anywhere;
+}
+.reader .scroll[data-layout="columns"] img {
+  max-height: 80%;
+  break-inside: avoid;
+}
+.readerActions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px;
+  background: var(--sheet);
+  z-index: 2;
+}
+.readerActions button {
+  background: var(--tint);
+  color: var(--mark);
+  font-size: 13px;
+  padding-inline: 9px;
+}
+.readerFlow {
+  font-size: 14px;
+  border-bottom: 1px solid var(--edge);
+  padding-block: 12px;
+  margin-bottom: 12px;
+}
+.readerFlow summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--mark);
+}
+.readerFlow small,
+.readerFlow label {
+  display: block;
+  margin: 15px 0 5px;
+  color: var(--type);
+}
+.reader .readerFlow input[type="range"] {
+  width: 100%;
+  padding: 0;
+  accent-color: var(--mark);
+  height: 32px;
+}
+.readerFlow .options {
+  flex-wrap: wrap;
+}
+.reader .readerFlow input[type="color"] {
+  height: 44px;
+  min-width: 36px;
+}
+.readerFlow .options button {
+  font-size: 13px;
+}
+.reader[data-black="true"] .scroll,
+.reader[data-black="true"] .PDF {
+  background: #000;
+}
+.reader[data-black="true"] .PDF canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
+.reader[data-black="true"] .weather,
+.reader[data-black="true"] .scroll:before {
+  display: none;
+}
+.reader[data-hand="Left"] .readerBottom,
+.reader[data-hand="Right"] .readerBottom {
+  justify-content: flex-start;
+  gap: 5px;
+}
+.reader[data-hand="Right"] .readerBottom form {
+  order: -1;
+  margin-right: auto;
+}
+.reader[data-hand="Left"] .readerBottom form {
+  order: 3;
+  margin-left: auto;
+}
+.reader[data-hand="Left"] .readerBottom button,
+.reader[data-hand="Right"] .readerBottom button {
+  background: var(--tint);
+  color: var(--mark);
+  min-width: 48px;
+}
+.reader .readerBottom form {
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 13px;
+}
+.reader .readerBottom form small {
+  font-size: 11px;
+  color: var(--mark);
+}
+.reader .folioLeaf {
+  position: fixed;
+  pointer-events: none;
+  left: 0;
+  width: 100%;
+  z-index: 2;
+  background: var(--sheet);
+  color: var(--type);
+  overflow: hidden;
+  box-shadow: 8px 0 38px #16121e38;
+  backface-visibility: hidden;
+}
+.reader .folioLeaf .scroll {
+  height: 100%;
+  overflow: hidden;
+}
+.reader .folioLeaf:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    #30211c22,
+    transparent 60%,
+    #ffffff20 76%,
+    #37201433
+  );
+}
+.reader .readerTop {
+  flex-shrink: 0;
+}
+@media (max-width: 375px) {
+  .reader .readerTop button {
+    padding-inline: 3px;
+    min-width: 36px;
+  }
+  .reader .readerBottom button {
+    padding-inline: 3px;
+  }
+}
+.folioBox input[type="search"],
+.folioBox.explorer > select {
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  padding: 11px 12px;
+  color: var(--ink);
+}
+.folioBox.explorer > .row:first-child button {
+  min-width: 44px;
+}
+.reader[data-black="true"] .readerTop .landscape {
+  display: none;
+}

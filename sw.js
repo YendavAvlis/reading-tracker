@@ -1,11 +1,11 @@
-const prefix='folio:'+self.registration.scope+':', key=prefix+'04744f14350cecaa';
+const prefix='folio:'+self.registration.scope+':', key=prefix+'9d35f0f630b8a92f';
 self.oninstall=event=>event.waitUntil((async()=>{
  const cache=await caches.open(key)
  const version=key.slice(-16)
  const home=await fetch('./index.html?release='+version,{cache:'reload'})
- if(!home.ok||!(await home.clone().text()).includes('assets/index-CgRz3j4d.js')) throw Error('Waiting for new release')
+ if(!home.ok||!(await home.clone().text()).includes('assets/index-CG4X_MCW.js')) throw Error('Waiting for new release')
  await cache.put('index.html',home)
- await cache.addAll(["192.png","512.png","app.webmanifest","licenses.txt","assets/atkinson-hyperlegible-latin-400-normal-DgMneo_T.woff2","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-CgRz3j4d.js","assets/index-bp9R2Dxa.css","assets/literata-latin-400-normal-BaABg8Ol.woff2","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","assets/zip-native-Cu0FmxFx.js","assets/zip-reader-cll9plVG.js","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"].map(f=>new Request(f,{cache:'reload'})))
+ await cache.addAll(["192.png","512.png","app.webmanifest","licenses.txt","assets/atkinson-hyperlegible-latin-400-normal-DgMneo_T.woff2","assets/dm-sans-latin-400-normal-BwCSEQnW.woff","assets/dm-sans-latin-400-normal-CW0RaeGs.woff2","assets/dm-sans-latin-600-normal-Aqo67rzb.woff2","assets/dm-sans-latin-600-normal-BmdmIIQ2.woff","assets/index-3pzWZKGH.css","assets/index-CG4X_MCW.js","assets/literata-latin-400-normal-BaABg8Ol.woff2","assets/lora-latin-500-normal-Dbc_1yrl.woff","assets/lora-latin-500-normal-Dh16O2IA.woff2","assets/pdf-C29Kh7HW.js","assets/pdf.worker.min-CIqJB0yW.mjs","assets/zip-native-DRl_6glZ.js","assets/zip-reader-6WhA4Hno.js","decoders/jbig2.wasm","decoders/openjpeg.wasm","decoders/qcms_bg.wasm"].map(f=>new Request(f,{cache:'reload'})))
  await self.skipWaiting()
 })())
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==key).map(k=>caches.delete(k)))).then(()=>clients.claim()))

@@ -1,3 +1,8 @@
+import { Explore, Metadata } from "./Explore";
+import { Recovery } from "./Craft";
+import { twins } from "./insights.mjs";
+import { scope } from "./journal";
+import { restoreJson } from "./Archive";
 import { Door, Studio, PaperSession, Recap, snapshotSession } from "./Worlds";
 import { forBook } from "./worlds.mjs";
 import { startSounds, pauseSongs } from "./Music";
@@ -14,7 +19,6 @@ import {
   Toasts,
   getRhythm,
   validRhythm,
-  storeRhythm,
 } from "./Rhythm";
 import Install from "./Install";
 import Reader from "./Reader";
@@ -107,6 +111,18 @@ function valid(d) {
       (b) =>
         b &&
         typeof b.id === "string" &&
+        (b.anchor == null ||
+          (Number.isInteger(b.anchor.index) &&
+            Number.isFinite(b.anchor.ratio))) &&
+        (b.offset == null || Number.isFinite(b.offset)) &&
+        b.fileId !== "recovery-v4" &&
+        b.coverId !== "recovery-v4" &&
+        ["series", "isbn"].every(
+          (k) => b[k] == null || typeof b[k] === "string",
+        ) &&
+        ["year", "order"].every(
+          (k) => b[k] == null || ["string", "number"].includes(typeof b[k]),
+        ) &&
         (!b.fileId ||
           (typeof b.fileId === "string" &&
             ["PDF", "EPUB"].includes(b.format) &&
@@ -251,7 +267,7 @@ function App() {
     return () =>
       navigator.serviceWorker.removeEventListener("controllerchange", refresh);
   }, []);
-  const [revision, restored] = useState(0);
+  const revision = 0;
   const progress = useProgress(books, notes, revision);
   const [starter, begin] = useState(null);
   const [pending, attach] = useState(null),
@@ -305,6 +321,54 @@ function App() {
   const [picker, configure] = useState(null),
     [ritual, focusOn] = useState(null),
     [recap, report] = useState(null);
+  const allSeconds = () =>
+    Object.values(getRhythm().days).reduce((a, b) => a + b, 0);
+  const resumeKey = "folio-session:" + scope;
+  const [previous, setPrevious] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(resumeKey));
+    } catch {
+      return null;
+    }
+  });
+  const prior = books.find((x) => x.id === previous?.id);
+  function clearSession() {
+    localStorage.removeItem(resumeKey);
+    setPrevious(null);
+  }
+  function checkpoint(r) {
+    if (!r) return;
+    try {
+      localStorage.setItem(
+        resumeKey,
+        JSON.stringify({
+          ...r,
+          elapsed: Math.max(0, allSeconds() - r.start),
+          book: undefined,
+          id: r.book.id,
+          seen: [...r.seen],
+        }),
+      );
+    } catch {
+      toast("Could not save the focus timer", "error");
+    }
+  }
+  useEffect(() => {
+    if (ritual) checkpoint(ritual);
+  }, [ritual, getRhythm()]);
+  function resume() {
+    if (!prior) return;
+    const r = {
+      ...previous,
+      start: allSeconds() - (previous.elapsed || 0),
+      book: prior,
+      seen: new Set(previous.seen),
+    };
+    focusOn(r);
+    setPrevious(null);
+    if (prior.fileId) launch(prior);
+    else startSounds(r.cfg, prior.page || 1);
+  }
   function setup(x, room, page, tab) {
     show("");
     configure({ book: x, room, page, tab });
@@ -313,6 +377,8 @@ function App() {
     const page = picker.page || x.page || 1;
     configure(null);
     if (start) {
+      if (prior && !confirm("Replace the unfinished focus session?")) return;
+      clearSession();
       focusOn(snapshotSession(x, cfg, progress.xp, page));
       if (x.fileId && !reading) read(x);
     } else {
@@ -331,6 +397,7 @@ function App() {
     if (cfg.playlist) pauseSongs();
     if (cfg.room || cfg.mix || cfg.mood || Object.keys(cfg.pins).length)
       setLayers({});
+    clearSession();
     report(ritual);
     focusOn(null);
   }
@@ -346,11 +413,27 @@ function App() {
     showLab(false);
     show("");
     startSounds(forBook(journal(), x.id), destination?.page || x.page || 1);
-    read(destination ? { ...x, page: destination.page, destination } : x);
+    read(
+      destination
+        ? {
+            ...x,
+            page: destination.page,
+            destination,
+            origin: {
+              page: x.page || 1,
+              offset: x.offset || 0,
+              anchor: x.anchor,
+            },
+          }
+        : x,
+    );
   }
   const active = React.useRef(null);
-  function remember(page, offset, finished = false) {
-    if (ritual) ritual.seen.add(page);
+  function remember(page, offset, finished = false, anchor) {
+    if (ritual && !ritual.seen.has(page)) {
+      ritual.seen.add(page);
+      checkpoint(ritual);
+    }
     const original = active.current || reading;
     const moveOnly =
       active.current && active.current.page === page && !finished;
@@ -358,6 +441,7 @@ function App() {
     const x = {
       ...original,
       destination: undefined,
+      anchor,
       finished: finished && !original.finished ? day() : original.finished,
       page,
       offset,
@@ -442,6 +526,7 @@ function App() {
       const ids = new Set(d.books.map((b) => b.id));
       if (books.some((x) => !ids.has(x.id)))
         patch({
+          atlas: (journal().atlas || []).filter((c) => ids.has(c.book)),
           marks: journal().marks.filter((m) => ids.has(m.book)),
           links: Object.fromEntries(
             Object.entries(journal().links).filter(([id]) => ids.has(id)),
@@ -719,6 +804,22 @@ function App() {
       <main className="wrap" ref={main}>
         {screen === 0 ? (
           <>
+            <Recovery books={books} notes={notes} />
+            {prior && !ritual && (
+              <div className="folioCard">
+                <b>Unfinished focus · {prior.title}</b>
+                <small>
+                  {Math.floor(previous.elapsed / 60)} min recorded ·{" "}
+                  {previous.cfg.objective ||
+                    previous.cfg.technique ||
+                    prior.title}
+                </small>
+                <div className="folioFlex">
+                  <button onClick={resume}>Resume focus</button>
+                  <button onClick={clearSession}>Dismiss</button>
+                </div>
+              </div>
+            )}
             <Install openSettings={() => show("settings")} />
             {current ? (
               <article>
@@ -773,6 +874,14 @@ function App() {
               book={current || books[0]}
               open={() => setup(current || books[0])}
             />
+            <Explore
+              books={books}
+              selected={current}
+              open={(x) => {
+                book(x);
+                show("detail");
+              }}
+            />
             <Rhythm run={progress.reading.current} open={() => show("goals")} />
             <Journey
               key={revision}
@@ -780,6 +889,7 @@ function App() {
               p={progress}
               open={() => show("journey")}
             />
+
             <div className="row heading">
               <h2>My bookshelf</h2>
               {search}
@@ -1100,6 +1210,16 @@ function App() {
                       ? 3
                       : b.status,
                 };
+                if (
+                  books.some((z) => twins(z, x)) &&
+                  !confirm("Possible duplicate. Keep both copies?")
+                )
+                  return;
+                if (
+                  pending ||
+                  x.page !== books.find((z) => z.id === x.id)?.page
+                )
+                  delete x.anchor;
                 if (!pending && !b.preview) return put(x);
                 delete x.preview;
                 const token = ++session.current;
@@ -1175,6 +1295,7 @@ function App() {
                 maxLength: 180,
               })}
               {field(b, book, "author", "Author", "Author name")}
+              <Metadata {...{ b, book, books, importing, working }} />
               <div className="pair">
                 <Select
                   label="Genre"
@@ -1305,6 +1426,13 @@ function App() {
               {b.shelves && <p>{shelves(b).join(" · ")}</p>}
               {b.review && <blockquote>{b.review}</blockquote>}
               {b.sample && <p>Sample book</p>}
+              {b.series && (
+                <small>
+                  {b.series} · {b.order}
+                </small>
+              )}
+              {b.year && <small>First published {b.year}</small>}
+              <Explore books={books} selected={b} open={(x) => book(x)} />
               <Door book={b} open={() => setup(b)} />
               {b.fileId && (
                 <div className="filebox">
@@ -1497,7 +1625,7 @@ function App() {
           )}
           {modal === "settings" && (
             <div className="settings">
-              <b>Folio · 3.5</b>
+              <b>Folio · 4.3</b>
               <button disabled={locked} onClick={() => show("goals")}>
                 Reading goals
               </button>
@@ -1570,38 +1698,16 @@ function App() {
                           (d.rhythm !== undefined && !validRhythm(d.rhythm))
                         )
                           throw Error();
-                        if (
-                          confirm(
-                            "Replace this library with " +
-                              d.books.length +
-                              " books and " +
-                              d.notes.length +
-                              " notes? " +
-                              (d.journal
-                                ? "This replaces your writing workspace with " +
-                                  (d.journal.work?.length || 0) +
-                                  " entries. "
-                                : "") +
-                              (d.rhythm
-                                ? "This will also replace your goal and reading time. "
-                                : "") +
-                              "Local book copies outside this backup will be removed.",
-                          ) &&
-                          save({ books: d.books, notes: d.notes })
-                        ) {
-                          restored((n) => n + 1);
-                          if (d.rhythm) storeRhythm(d.rhythm);
-                          if (d.journal)
-                            patch({
-                              ...d.journal,
-                              growth: d.journal.growth,
-                              look: d.journal.look,
-                              environments: d.journal.environments,
-                              mixtures: d.journal.mixtures,
-                              fadeSeconds: d.journal.fadeSeconds,
-                              work: d.journal.work || [],
-                            });
-                          nav(0);
+                        lock(true);
+                        try {
+                          await restoreJson(d, data);
+                        } catch {
+                          toast(
+                            "Restore failed. Check available storage. Library kept.",
+                            "error",
+                          );
+                        } finally {
+                          lock(false);
                         }
                       } catch {
                         toast(
